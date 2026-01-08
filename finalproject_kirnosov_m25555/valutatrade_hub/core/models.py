@@ -1,14 +1,23 @@
-import hashlib
+from valutatrade_hub.core.utils import hash_password
 from datetime import datetime
-from typing import Dict
+from typing import Dict, Optional
 
 class Wallet:
-    def __init__(self, currency_code: str, balance: float = 0.0):
+    """
+    Класс для представления кошелька с определённой валютой и балансом.
+    """
+    def __init__(self, currency_code: str, balance: float = 0.0) -> None:
+        """
+        Инициализация кошелька.
+        :param currency_code: Код валюты (например, 'USD')
+        :param balance: Начальный баланс
+        """
         self.currency_code: str = currency_code
         self.balance = balance  # setter с валидацией
 
     @property
     def balance(self) -> float:
+        """Текущий баланс кошелька."""
         return self._balance
 
     @balance.setter
@@ -17,16 +26,19 @@ class Wallet:
         self._balance = float(value)
 
     def deposit(self, amount: float) -> None:
+        """Пополнить баланс на сумму amount."""
         self._validate_amount(amount)
         self.balance += amount
 
     def withdraw(self, amount: float) -> None:
+        """Снять сумму amount с баланса."""
         self._validate_amount(amount)
         if amount > self.balance:
             raise ValueError("Недостаточно средств на балансе")
         self.balance -= amount
 
     def get_balance_info(self) -> str:
+        """Получить информацию о балансе."""
         return f"{self.currency_code}: {self.balance:.8f}"
 
     def _validate_amount(self, amount: float) -> None:
@@ -36,37 +48,39 @@ class Wallet:
             raise ValueError("Сумма должна быть положительной")
 
 class User:
+    """
+    Класс пользователя системы.
+    """
     def __init__(
         self,
         user_id: int,
         username: str,
-        password: str | None,
         salt: str,
         registration_date: datetime,
-        hashed_password: str | None = None,
-    ):
+        hashed_password: str,
+    ) -> None:
         """
-        Если hashed_password передан явно — используется он (например, при десериализации из JSON).
-        Если hashed_password не передан, а задан password — будет выполнено хеширование через change_password.
-        Если оба не заданы — ValueError.
+        Создать пользователя с заданными параметрами.
+        :param user_id: ID пользователя
+        :param username: Имя пользователя
+        :param salt: Соль для хеширования пароля
+        :param registration_date: Дата регистрации
+        :param hashed_password: Хеш пароля
         """
         self._user_id: int = user_id
         self._salt: str = salt
         self._registration_date: datetime = registration_date
         self.username = username  # setter с валидацией
-        if hashed_password is not None:
-            self._hashed_password = hashed_password
-        elif password is not None:
-            self.change_password(password)
-        else:
-            raise ValueError("Необходимо передать либо password, либо hashed_password")
+        self._hashed_password = hashed_password
 
     @property
     def user_id(self) -> int:
+        """ID пользователя."""
         return self._user_id
 
     @property
     def username(self) -> str:
+        """Имя пользователя."""
         return self._username
 
     @username.setter
@@ -76,17 +90,21 @@ class User:
 
     @property
     def hashed_password(self) -> str:
+        """Хеш пароля пользователя."""
         return self._hashed_password
 
     @property
     def salt(self) -> str:
+        """Соль пользователя для хеширования пароля."""
         return self._salt
 
     @property
     def registration_date(self) -> datetime:
+        """Дата регистрации пользователя."""
         return self._registration_date
 
     def get_user_info(self) -> Dict[str, str]:
+        """Получить информацию о пользователе в виде словаря."""
         return {
             "user_id": str(self._user_id),
             "username": self._username,
@@ -95,16 +113,13 @@ class User:
         }
 
     def change_password(self, new_password: str) -> None:
+        """Изменить пароль пользователя."""
         self._validate_password(new_password)
-        self._hashed_password = self._hash_password(new_password)
+        self._hashed_password = hash_password(new_password, self._salt)
 
     def verify_password(self, password: str) -> bool:
-        return self._hashed_password == self._hash_password(password)
-
-    def _hash_password(self, password: str) -> str:
-        hash_obj = hashlib.sha256()
-        hash_obj.update((password + self._salt).encode('utf-8'))
-        return hash_obj.hexdigest()
+        """Проверить пароль пользователя."""
+        return self._hashed_password == hash_password(password, self._salt)
 
     def _validate_username(self, username: str) -> None:
         if not username:
@@ -115,37 +130,47 @@ class User:
             raise ValueError("Пароль должен быть не короче 6 символов")
         
 class Portfolio:
-    def __init__(self, user_id: int, wallets: dict[str, Wallet] | None = None):
+    """
+    Класс портфеля пользователя, содержащий набор кошельков.
+    """
+    def __init__(self, user_id: int, wallets: Optional[dict[str, Wallet]] = None) -> None:
+        """
+        :param user_id: ID пользователя
+        :param wallets: Словарь кошельков пользователя
+        """
         self._user_id: int = user_id
         self._wallets: dict[str, Wallet] = wallets.copy() if wallets else {}
 
     @property
     def user_id(self) -> int:
+        """ID пользователя-владельца портфеля."""
         return self._user_id
 
     @property
     def wallets(self) -> dict[str, Wallet]:
+        """Словарь кошельков пользователя."""
         return self._wallets.copy()
 
     def add_currency(self, currency_code: str) -> None:
+        """Добавить новый кошелёк для указанной валюты."""
         if currency_code in self._wallets:
             raise ValueError(f"Кошелёк для {currency_code} уже существует")
         self._wallets[currency_code] = Wallet(currency_code)
 
     def get_wallet(self, currency_code: str) -> Wallet:
+        """Получить кошелёк по коду валюты."""
         if currency_code not in self._wallets:
             raise KeyError(f"Кошелёк для {currency_code} не найден")
         return self._wallets[currency_code]
 
     def get_total_value(self, base_currency: str = 'USD') -> float:
-        # Фиктивные курсы
-        exchange_rates = {
-            'USD': 1.0,
-            'EUR': 1.1,
-            'BTC': 40000.0,
-            'ETH': 2000.0
-        }
-        
+        """
+        Получить общую стоимость портфеля в базовой валюте.
+        :param base_currency: Базовая валюта для пересчёта
+        :return: Общая стоимость
+        """
+        from valutatrade_hub.core.usecases import get_exchange_rates  # ленивый импорт для избежания циклической зависимости
+        exchange_rates = get_exchange_rates()
         total = 0.0
         for code, wallet in self._wallets.items():
             rate = exchange_rates.get(code, 1.0) / exchange_rates.get(base_currency, 1.0)

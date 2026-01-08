@@ -3,89 +3,207 @@ import os
 import random
 import string
 from datetime import datetime
+from typing import Any, Dict, Optional, Tuple
+from valutatrade_hub.core.utils import hash_password
 from valutatrade_hub.core.models import User, Portfolio, Wallet
+
 
 DATA_DIR = os.path.join(os.path.dirname(__file__), '../../data')
 USERS_PATH = os.path.join(DATA_DIR, 'users.json')
 PORTFOLIOS_PATH = os.path.join(DATA_DIR, 'portfolios.json')
+RATES_PATH = os.path.join(DATA_DIR, 'rates.json')
 
 
-def _load_json(path):
-	if not os.path.exists(path):
-		return []
-	with open(path, encoding='utf-8') as f:
-		return json.load(f)
-	
-def _save_json(path, data):
-	with open(path, 'w', encoding='utf-8') as f:
-		json.dump(data, f, ensure_ascii=False, indent=2)
+def _load_json(path: str) -> Any:
+    """
+    Загрузить данные из JSON-файла по указанному пути.
+    :param path: Путь к файлу
+    :return: Данные из файла или []
+    """
+    if not os.path.exists(path):
+        return []
+    with open(path, encoding='utf-8') as f:
+        return json.load(f)
+
+_data_cache: Dict[str, Any] = {
+    'users': None,
+    'portfolios': None,
+    'rates': None
+}
+
+def load_data(kind: str) -> Any:
+    """
+    Получить данные (users, portfolios, rates) из кэша или файла.
+    :param kind: Тип данных ('users', 'portfolios', 'rates')
+    :return: Список объектов или данные
+    """
+    if kind not in _data_cache:
+        raise ValueError(f"Unknown data kind: {kind}")
+    if _data_cache[kind] is not None:
+        return _data_cache[kind]
+    if kind == 'users':
+        data = _load_json(USERS_PATH)
+        result = [_deserialize_user(u) for u in data]
+    elif kind == 'portfolios':
+        data = _load_json(PORTFOLIOS_PATH)
+        result = [_deserialize_portfolio(p) for p in data]
+    elif kind == 'rates':
+        data = _load_json(RATES_PATH)
+        result = data
+    _data_cache[kind] = result
+    return result
+
+def update_data(kind: str, new_data: Optional[Any] = None) -> None:
+    """
+    Обновить кэш и сохранить данные в json для kind ('users', 'portfolios', 'rates').
+    :param kind: Тип ('users', 'portfolios', 'rates')
+    :param new_data: Новые данные для сохранения и кэширования
+    """
+    if kind not in _data_cache:
+        raise ValueError(f"Unknown data kind: {kind}")
+    _data_cache[kind] = new_data
+    if new_data is not None:
+        if kind == 'users':
+            _save_json(USERS_PATH, [_serialize_user(u) for u in new_data])
+        elif kind == 'portfolios':
+            _save_json(PORTFOLIOS_PATH, [_serialize_portfolio(p) for p in new_data])
+        elif kind == 'rates':
+            _save_json(RATES_PATH, new_data)
+
+def _save_json(path: str, data: Any) -> None:
+    """
+    Сохранить данные в JSON-файл.
+    :param path: Путь к файлу
+    :param data: Данные для сохранения
+    """
+    with open(path, 'w', encoding='utf-8') as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
 
 def _deserialize_user(data: dict) -> User:
-	return User(
-		user_id=data['user_id'],
-		username=data['username'],
-		password=None,
-		salt=data['salt'],
-		registration_date=datetime.fromisoformat(data['registration_date']),
-		hashed_password=data['hashed_password']
-	)
+    """
+    Десериализовать пользователя из словаря.
+    :param data: Словарь с данными пользователя
+    :return: User
+    """
+    return User(
+        user_id=data['user_id'],
+        username=data['username'],
+        salt=data['salt'],
+        registration_date=datetime.fromisoformat(data['registration_date']),
+        hashed_password=data['hashed_password']
+    )
 
 def _serialize_user(user: User) -> dict:
-	return {
-		'user_id': user.user_id,
-		'username': user.username,
-		'hashed_password': user.hashed_password,
-		'salt': user.salt,
-		'registration_date': user.registration_date.isoformat()
-	}
+    """
+    Сериализовать пользователя в словарь.
+    :param user: User
+    :return: dict
+    """
+    return {
+        'user_id': user.user_id,
+        'username': user.username,
+        'hashed_password': user.hashed_password,
+        'salt': user.salt,
+        'registration_date': user.registration_date.isoformat()
+    }
 
 def _deserialize_wallet(data: dict) -> Wallet:
-	return Wallet(
-		currency_code=data['currency_code'],
-		balance=data.get('balance', 0.0)
-	)
+    """
+    Десериализовать кошелёк из словаря.
+    :param data: dict
+    :return: Wallet
+    """
+    return Wallet(
+        currency_code=data['currency_code'],
+        balance=data.get('balance', 0.0)
+    )
 
 def _serialize_wallet(wallet: Wallet) -> dict:
-	return {
-		'currency_code': wallet.currency_code,
-		'balance': wallet.balance
-	}
+    """
+    Сериализовать кошелёк в словарь.
+    :param wallet: Wallet
+    :return: dict
+    """
+    return {
+        'currency_code': wallet.currency_code,
+        'balance': wallet.balance
+    }
 
 def _deserialize_portfolio(data: dict) -> Portfolio:
-	wallets = {code: _deserialize_wallet(w) for code, w in data.get('wallets', {}).items()}
-	return Portfolio(
-		user_id=data['user_id'],
-		wallets=wallets
-	)
+    """
+    Десериализовать портфель из словаря.
+    :param data: dict
+    :return: Portfolio
+    """
+    wallets = {code: _deserialize_wallet(w) for code, w in data.get('wallets', {}).items()}
+    return Portfolio(
+        user_id=data['user_id'],
+        wallets=wallets
+    )
 
 def _serialize_portfolio(portfolio: Portfolio) -> dict:
-	return {
-		'user_id': portfolio.user_id,
-		'wallets': {code: _serialize_wallet(w) for code, w in portfolio.wallets.items()}
-	}
+    """
+    Сериализовать портфель в словарь.
+    :param portfolio: Portfolio
+    :return: dict
+    """
+    return {
+        'user_id': portfolio.user_id,
+        'wallets': {code: _serialize_wallet(w) for code, w in portfolio.wallets.items()}
+    }
 
 def _generate_salt(length: int = 8) -> str:
-	return ''.join(random.choices(string.ascii_letters + string.digits, k=length))
+    """
+    Сгенерировать случайную строку-соль.
+    :param length: Длина соли
+    :return: Строка
+    """
+    return ''.join(random.choices(string.ascii_letters + string.digits, k=length))
 
-def register_user(username: str, password: str) -> str:
-	users_data = _load_json(USERS_PATH)
-	users = [_deserialize_user(u) for u in users_data]
-	
-	if any(u.username == username for u in users):
-		return f"Имя пользователя '{username}' уже занято"
-	if len(password) < 4:
-		return "Пароль должен быть не короче 4 символов"
-	
-	user_id = max([u.user_id for u in users], default=0) + 1
-	salt = _generate_salt()
-	
-	user = User(user_id, username, password, salt, datetime.now())
-	users.append(user)
-	
-	_save_json(USERS_PATH, [_serialize_user(u) for u in users])
-	
-	portfolios_data = _load_json(PORTFOLIOS_PATH)
-	portfolios = [_deserialize_portfolio(p) for p in portfolios_data]
-	portfolios.append(Portfolio(user_id, {}))
-	_save_json(PORTFOLIOS_PATH, [_serialize_portfolio(p) for p in portfolios])
-	return f"Пользователь '{username}' зарегистрирован (id={user.user_id}). Войдите: login --username {username} --password ****"
+def register_user(username: str, password: str) -> Tuple[str, Optional[User]]:
+    """
+    Зарегистрировать нового пользователя.
+    :param username: Имя пользователя
+    :param password: Пароль
+    :return: (код результата, User или None)
+    """
+    users = load_data('users')
+    if any(u.username == username for u in users):
+        return 'user_exists', None
+    if len(password) < 4:
+        return 'short_password', None
+    user_id = max([u.user_id for u in users], default=0) + 1
+    salt = _generate_salt()
+    hashed = hash_password(password, salt)
+    user = User(user_id, username, salt, datetime.now(), hashed)
+    users.append(user)
+    update_data('users', users)
+    portfolios = load_data('portfolios')
+    portfolios.append(Portfolio(user_id, {}))
+    update_data('portfolios', portfolios)
+    return 'ok', user
+
+def login_user(username: str, password: str) -> Tuple[str, Optional[User]]:
+    """
+    Аутентифицировать пользователя.
+    :param username: Имя пользователя
+    :param password: Пароль
+    :return: (код результата, User или None)
+    """
+    users = load_data('users')
+    user = next((u for u in users if u.username == username), None)
+    if not user:
+        return 'not_found', None
+    if not user.verify_password(password):
+        return 'bad_password', None
+    return 'ok', user
+
+def get_exchange_rates() -> dict:
+    """
+    Получить словарь курсов валют из rates.json или кэша.
+    :return: Словарь курсов
+    """
+    rates = load_data('rates')
+    if not isinstance(rates, dict):
+        raise ValueError("Некорректный формат файла rates.json")
+    return rates
