@@ -3,14 +3,17 @@ line-length = 88
 exclude = [".git", "__pycache__", "docs", "build", "dist"]
 [tool.poetry]
 name = "finalproject-kirnosov_m25555"
+version = "0.1.0"
+packages = [{ include = "valutatrade_hub" }]
 
 [tool.poetry.dependencies]
-python = ">=3.10,<3.13"
+python = ">=3.10"
 
 [tool.poetry.scripts]
 project = "valutatrade_hub.cli.interface:main"
 
-[tool.poetry.dev-dependencies]
+
+[tool.poetry.group.dev.dependencies]
 pytest = "*"
 ruff = "*"
 
