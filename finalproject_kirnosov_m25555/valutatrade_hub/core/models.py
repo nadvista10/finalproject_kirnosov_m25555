@@ -95,3 +95,41 @@ class User:
     def _validate_password(self, password: str) -> None:
         if len(password) < 6:
             raise ValueError("Пароль должен быть не короче 6 символов")
+        
+class Portfolio:
+    def __init__(self, user_id: int, wallets: dict[str, Wallet] | None = None):
+        self._user_id: int = user_id
+        self._wallets: dict[str, Wallet] = wallets.copy() if wallets else {}
+
+    @property
+    def user_id(self) -> int:
+        return self._user_id
+
+    @property
+    def wallets(self) -> dict[str, Wallet]:
+        return self._wallets.copy()
+
+    def add_currency(self, currency_code: str) -> None:
+        if currency_code in self._wallets:
+            raise ValueError(f"Кошелёк для {currency_code} уже существует")
+        self._wallets[currency_code] = Wallet(currency_code)
+
+    def get_wallet(self, currency_code: str) -> Wallet:
+        if currency_code not in self._wallets:
+            raise KeyError(f"Кошелёк для {currency_code} не найден")
+        return self._wallets[currency_code]
+
+    def get_total_value(self, base_currency: str = 'USD') -> float:
+        # Фиктивные курсы
+        exchange_rates = {
+            'USD': 1.0,
+            'EUR': 1.1,
+            'BTC': 40000.0,
+            'ETH': 2000.0
+        }
+        
+        total = 0.0
+        for code, wallet in self._wallets.items():
+            rate = exchange_rates.get(code, 1.0) / exchange_rates.get(base_currency, 1.0)
+            total += wallet.balance * rate
+        return total
