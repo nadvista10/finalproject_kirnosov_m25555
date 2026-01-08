@@ -36,12 +36,30 @@ class Wallet:
             raise ValueError("Сумма должна быть положительной")
 
 class User:
-    def __init__(self, user_id: int, username: str, password: str, salt: str, registration_date: datetime):
+    def __init__(
+        self,
+        user_id: int,
+        username: str,
+        password: str | None,
+        salt: str,
+        registration_date: datetime,
+        hashed_password: str | None = None,
+    ):
+        """
+        Если hashed_password передан явно — используется он (например, при десериализации из JSON).
+        Если hashed_password не передан, а задан password — будет выполнено хеширование через change_password.
+        Если оба не заданы — ValueError.
+        """
         self._user_id: int = user_id
         self._salt: str = salt
         self._registration_date: datetime = registration_date
         self.username = username  # setter с валидацией
-        self.change_password(password)  # хеширует и сохраняет
+        if hashed_password is not None:
+            self._hashed_password = hashed_password
+        elif password is not None:
+            self.change_password(password)
+        else:
+            raise ValueError("Необходимо передать либо password, либо hashed_password")
 
     @property
     def user_id(self) -> int:
