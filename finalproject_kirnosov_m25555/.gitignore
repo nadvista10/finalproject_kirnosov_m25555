@@ -11,3 +11,7 @@ __pycache__/
 
 # VS Code
 .vscode/
+
+# Project data (ignore all json except rates.json)
+data/users.json
+data/portfolios.json
