@@ -1,0 +1,16 @@
+[tool.poetry]
+name = "finalproject-kirnosov_m25555"
+
+[tool.poetry.dependencies]
+python = ">=3.10,<3.13"
+
+[tool.poetry.scripts]
+project = "valutatrade_hub.cli.interface:main"
+
+[tool.poetry.dev-dependencies]
+pytest = "*"
+ruff = "*"
+
+[build-system]
+requires = ["poetry-core>=1.0.0"]
+build-backend = "poetry.core.masonry.api"

@@ -1,0 +1,13 @@
+dist/
+build/
+__pycache__/
+*.pyc
+*.egg-info
+.venv/
+.dmypy.json
+
+# Pyre type checker
+.pyre/
+
+# VS Code
+.vscode/
