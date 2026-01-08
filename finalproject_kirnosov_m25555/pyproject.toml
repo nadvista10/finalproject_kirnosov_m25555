@@ -1,3 +1,6 @@
+[tool.ruff]
+line-length = 88
+exclude = [".git", "__pycache__", "docs", "build", "dist"]
 [tool.poetry]
 name = "finalproject-kirnosov_m25555"
 
