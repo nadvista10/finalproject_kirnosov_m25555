@@ -2,6 +2,39 @@ import hashlib
 from datetime import datetime
 from typing import Dict
 
+class Wallet:
+    def __init__(self, currency_code: str, balance: float = 0.0):
+        self.currency_code: str = currency_code
+        self.balance = balance  # setter с валидацией
+
+    @property
+    def balance(self) -> float:
+        return self._balance
+
+    @balance.setter
+    def balance(self, value: float) -> None:
+        self._validate_amount(value)
+        self._balance = float(value)
+
+    def deposit(self, amount: float) -> None:
+        self._validate_amount(amount)
+        self.balance += amount
+
+    def withdraw(self, amount: float) -> None:
+        self._validate_amount(amount)
+        if amount > self.balance:
+            raise ValueError("Недостаточно средств на балансе")
+        self.balance -= amount
+
+    def get_balance_info(self) -> str:
+        return f"{self.currency_code}: {self.balance:.8f}"
+
+    def _validate_amount(self, amount: float) -> None:
+        if not isinstance(amount, (int, float)):
+            raise TypeError("Сумма должна быть числом")
+        if amount <= 0:
+            raise ValueError("Сумма должна быть положительной")
+
 class User:
     def __init__(self, user_id: int, username: str, password: str, salt: str, registration_date: datetime):
         self._user_id: int = user_id
