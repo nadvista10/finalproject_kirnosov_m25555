@@ -1,13 +1,17 @@
 import argparse
 import shlex
-from typing import List
-from valutatrade_hub.core.usecases import register_user, login_user
+from typing import List, Optional
+from valutatrade_hub.core.usecases import register_user, login_user, get_user_portfolio, get_exchange_rates
+
+# Глобальная переменная для хранения текущего пользователя
+current_user = None
 
 def handle_login(args: List[str]) -> None:
     """
     Обработчик команды login. Выполняет аутентификацию пользователя и выводит результат.
     :param args: Аргументы командной строки
     """
+    global current_user
     parser = argparse.ArgumentParser(prog="login")
     parser.add_argument("login")
     parser.add_argument("--username", required=True)
@@ -16,6 +20,7 @@ def handle_login(args: List[str]) -> None:
         parsed = parser.parse_args(args)
         code, user = login_user(parsed.username, parsed.password)
         if code == 'ok':
+            current_user = user
             print(f"Вы вошли как '{user.username}' (ID: {user.user_id})")
         elif code == 'not_found':
             print(f"Пользователь '{parsed.username}' не найден")
@@ -53,6 +58,43 @@ def handle_register(args: List[str]) -> None:
     except Exception as e:
         print(f"Ошибка: {e}")
 
+def handle_show_portfolio(args: List[str]) -> None:
+    """
+    Обработчик команды show-portfolio. Показывает портфель пользователя.
+    :param args: Аргументы командной строки
+    """
+    global current_user
+    parser = argparse.ArgumentParser(prog="show-portfolio")
+    parser.add_argument("show-portfolio")
+    parser.add_argument("--base", default="USD")
+    try:
+        parsed = parser.parse_args(args)
+        if current_user is None:
+            print("Сначала выполните login")
+            return
+        base = parsed.base.upper()
+        from valutatrade_hub.core.usecases import get_exchange_rates
+        rates = get_exchange_rates()
+        if base not in rates:
+            print(f"Неизвестная базовая валюта '{base}'")
+            return
+        portfolio = get_user_portfolio(current_user.user_id)
+        if not portfolio or not portfolio.wallets:
+            print("У пользователя нет кошельков.")
+            return
+        print(f"Портфель пользователя '{current_user.username}' (база: {base}):")
+        for code, wallet in portfolio.wallets.items():
+            # стоимость каждой валюты в base
+            value_in_base = wallet.balance * (rates.get(code, 1.0) / rates[base])
+            print(f"- {code}: {wallet.balance:.4f}  → {value_in_base:.2f} {base}")
+        print("-" * 33)
+        total = portfolio.get_total_value(base)
+        print(f"ИТОГО: {total:,.2f} {base}")
+    except SystemExit:
+        print("Ошибка: требуется указать правильные аргументы. Пример: show-portfolio --base USD")
+    except Exception as e:
+        print(f"Ошибка: {e}")
+
 def command_router(cmd: str, args: List[str]) -> bool:
     """
     Роутер команд CLI. Вызывает соответствующий обработчик.
@@ -65,6 +107,9 @@ def command_router(cmd: str, args: List[str]) -> bool:
         return True
     if cmd == "login":
         handle_login([cmd] + args)
+        return True
+    if cmd == "show-portfolio":
+        handle_show_portfolio([cmd] + args)
         return True
     return False
 
@@ -85,7 +130,7 @@ def main() -> None:
             print("Выход.")
             break
         if command == "help":
-            print("Доступные команды:\n  register --username <имя> --password <пароль>\n  login --username <имя> --password <пароль>")
+            print("Доступные команды:\n  register --username <имя> --password <пароль>\n  login --username <имя> --password <пароль>\n  show-portfolio [--base <валюта>]")
             continue
         try:
             args = shlex.split(command)

@@ -107,14 +107,14 @@ def _serialize_user(user: User) -> dict:
         'registration_date': user.registration_date.isoformat()
     }
 
-def _deserialize_wallet(data: dict) -> Wallet:
+def _deserialize_wallet(data: dict, code:str) -> Wallet:
     """
     Десериализовать кошелёк из словаря.
     :param data: dict
     :return: Wallet
     """
     return Wallet(
-        currency_code=data['currency_code'],
+        currency_code=code,
         balance=data.get('balance', 0.0)
     )
 
@@ -125,7 +125,6 @@ def _serialize_wallet(wallet: Wallet) -> dict:
     :return: dict
     """
     return {
-        'currency_code': wallet.currency_code,
         'balance': wallet.balance
     }
 
@@ -135,7 +134,7 @@ def _deserialize_portfolio(data: dict) -> Portfolio:
     :param data: dict
     :return: Portfolio
     """
-    wallets = {code: _deserialize_wallet(w) for code, w in data.get('wallets', {}).items()}
+    wallets = {code: _deserialize_wallet(w, code) for code, w in data.get('wallets', {}).items()}
     return Portfolio(
         user_id=data['user_id'],
         wallets=wallets
@@ -207,3 +206,15 @@ def get_exchange_rates() -> dict:
     if not isinstance(rates, dict):
         raise ValueError("Некорректный формат файла rates.json")
     return rates
+
+def get_user_portfolio(user_id: int) -> Optional[Portfolio]:
+    """
+    Получить портфель пользователя по user_id.
+    :param user_id: ID пользователя
+    :return: Portfolio или None
+    """
+    portfolios = load_data('portfolios')
+    for p in portfolios:
+        if p.user_id == user_id:
+            return p
+    return None
