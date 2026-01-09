@@ -1,3 +1,9 @@
+[tool.valutatrade]
+data_dir = "data/"
+users_path = "data/users.json"
+portfolios_path = "data/portfolios.json"
+rates_path = "data/rates.json"
+
 [tool.ruff]
 line-length = 88
 exclude = [".git", "__pycache__", "docs", "build", "dist"]
@@ -8,6 +14,7 @@ packages = [{ include = "valutatrade_hub" }]
 
 [tool.poetry.dependencies]
 python = ">=3.10"
+toml = "^0.10.2"
 
 [tool.poetry.scripts]
 project = "valutatrade_hub.cli.interface:main"

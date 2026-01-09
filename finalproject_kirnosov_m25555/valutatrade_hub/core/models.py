@@ -1,5 +1,5 @@
-from valutatrade_hub.core.exceptions import InsufficientFundsError
-from valutatrade_hub.core.utils import hash_password
+import hashlib
+from valutatrade_hub.core.exceptions import InsufficientFundsError, UserBadPasswordError, UserBadUsernameError, WalletNotFoundError
 from datetime import datetime
 from typing import Dict, Optional
 
@@ -86,7 +86,7 @@ class User:
 
     @username.setter
     def username(self, username: str) -> None:
-        self._validate_username(username)
+        User.validate_username(username)
         self._username = username
 
     @property
@@ -115,21 +115,35 @@ class User:
 
     def change_password(self, new_password: str) -> None:
         """Изменить пароль пользователя."""
-        self._validate_password(new_password)
-        self._hashed_password = hash_password(new_password, self._salt)
+        User._validate_password(new_password)
+        self._hashed_password = User.hash_password(new_password, self._salt)
 
     def verify_password(self, password: str) -> bool:
         """Проверить пароль пользователя."""
-        return self._hashed_password == hash_password(password, self._salt)
+        return self._hashed_password == User.hash_password(password, self._salt)
 
-    def _validate_username(self, username: str) -> None:
+    @staticmethod
+    def validate_username(username: str) -> None:
         if not username:
-            raise ValueError("Имя пользователя не может быть пустым")
+            raise UserBadUsernameError()
 
-    def _validate_password(self, password: str) -> None:
-        if len(password) < 6:
-            raise ValueError("Пароль должен быть не короче 6 символов")
-        
+    @staticmethod
+    def validate_password(password: str) -> None:
+        if len(password) < 4:
+            raise UserBadPasswordError()
+    
+    @staticmethod
+    def hash_password(password: str, salt: str) -> str:
+        """
+        Односторонний хеш пароля с солью (sha256).
+        :param password: Открытый пароль
+        :param salt: Соль
+        :return: Хеш пароля с солью
+        """
+        hash_obj = hashlib.sha256()
+        hash_obj.update((password + salt).encode('utf-8'))
+        return hash_obj.hexdigest()
+
 class Portfolio:
     """
     Класс портфеля пользователя, содержащий набор кошельков.
@@ -161,7 +175,7 @@ class Portfolio:
     def get_wallet(self, currency_code: str) -> Wallet:
         """Получить кошелёк по коду валюты."""
         if currency_code not in self._wallets:
-            raise KeyError(f"Кошелёк для {currency_code} не найден")
+            raise WalletNotFoundError(currency_code)
         return self._wallets[currency_code]
 
     def get_total_value(self, base_currency: str = 'USD') -> float:
@@ -170,10 +184,10 @@ class Portfolio:
         :param base_currency: Базовая валюта для пересчёта
         :return: Общая стоимость
         """
-        from valutatrade_hub.core.usecases import get_exchange_rates  # ленивый импорт для избежания циклической зависимости
-        exchange_rates = get_exchange_rates()
+        from valutatrade_hub.core.usecases import RatesManager
+        exchange_rates = RatesManager().get_exchange_rates_full()
         total = 0.0
         for code, wallet in self._wallets.items():
-            rate = exchange_rates.get(code, 1.0) / exchange_rates.get(base_currency, 1.0)
+            rate = exchange_rates[code]["rate"] / exchange_rates[base_currency]["rate"]
             total += wallet.balance * rate
         return total

@@ -1,11 +1,9 @@
 import argparse
 from datetime import datetime
 import shlex
-from typing import List, Optional
-from valutatrade_hub.core.usecases import get_exchange_rates_full, register_user, login_user, get_user_portfolio, get_exchange_rates
-
-# Глобальная переменная для хранения текущего пользователя
-current_user = None
+from typing import List
+from valutatrade_hub.core.exceptions import CurrencyNotFoundError, InsufficientFundsError, UserAlreadyExistsError, UserBadPasswordError, UserBadUsernameError, UserNotFoundError, WalletNotFoundError
+from valutatrade_hub.core.usecases import PortfoliosManager, RatesManager, UsersManager
 
 def handle_get_rate(args: List[str]) -> None:
     """
@@ -16,16 +14,21 @@ def handle_get_rate(args: List[str]) -> None:
     parser.add_argument("get-rate")
     parser.add_argument("-f", "--from", dest='from_currency', required=True)
     parser.add_argument("-t", "--to", dest='to_currency', required=True)
+    
     try:
         parsed = parser.parse_args(args)
+
         from_currency = parsed.from_currency.upper()
         to_currency = parsed.to_currency.upper()
-        rates = get_exchange_rates_full()
+
+        rates = RatesManager().get_exchange_rates_full()
+
         if from_currency not in rates or to_currency not in rates:
             print(f"Курс {from_currency}→{to_currency} недоступен. Повторите попытку позже.")
             return
-        from_rate = rates.get(from_currency)
-        to_rate = rates.get(to_currency)
+        
+        from_rate = rates[from_currency]
+        to_rate = rates[to_currency]
 
         ratio = (from_rate["rate"] / to_rate["rate"])
         earlier = min(datetime.fromisoformat(to_rate["date"]), datetime.fromisoformat(from_rate["date"]))
@@ -42,25 +45,22 @@ def handle_login(args: List[str]) -> None:
     Обработчик команды login. Выполняет аутентификацию пользователя и выводит результат.
     :param args: Аргументы командной строки
     """
-    global current_user
     parser = argparse.ArgumentParser(prog="login")
     parser.add_argument("login")
     parser.add_argument("-u", "--username", required=True)
     parser.add_argument("-p", "--password", required=True)
+
     try:
         parsed = parser.parse_args(args)
-        code, user = login_user(parsed.username, parsed.password)
-        if code == 'ok':
-            current_user = user
-            print(f"Вы вошли как '{user.username}' (ID: {user.user_id})")
-        elif code == 'not_found':
-            print(f"Пользователь '{parsed.username}' не найден")
-        elif code == 'bad_password':
-            print("Неверный пароль")
-        else:
-            print("Ошибка входа")
+
+        user = UsersManager().login_user(parsed.username, parsed.password)
+        print(f"Вы вошли как '{user.username}' (ID: {user.user_id})")
     except SystemExit:
         print("Ошибка: требуется указать --username и --password. Пример: login --username alice --password 1234")
+    except UserNotFoundError:
+        print(f"Пользователь '{parsed.username}' не найден")
+    except UserBadPasswordError:
+        print("Неверный пароль")
     except Exception as e:
         print(f"Ошибка: {e}")
 
@@ -73,19 +73,20 @@ def handle_register(args: List[str]) -> None:
     parser.add_argument("register")
     parser.add_argument("-u", "--username", required=True)
     parser.add_argument("-p", "--password", required=True)
+
     try:
         parsed = parser.parse_args(args)
-        code, user = register_user(parsed.username, parsed.password)
-        if code == 'ok':
-            print(f"Пользователь '{user.username}' зарегистрирован (id={user.user_id}). Войдите: login --username {user.username} --password ****")
-        elif code == 'user_exists':
-            print(f"Имя пользователя '{parsed.username}' уже занято")
-        elif code == 'short_password':
-            print("Пароль должен быть не короче 4 символов")
-        else:
-            print("Ошибка регистрации")
+
+        user = UsersManager().register_user(parsed.username, parsed.password)
+        print(f"Пользователь '{user.username}' зарегистрирован (id={user.user_id}). Войдите: login --username {user.username} --password ****")
     except SystemExit:
         print("Ошибка: требуется указать --username и --password. Пример: register --username alice --password 1234")
+    except UserAlreadyExistsError:
+        print(f"Имя пользователя '{parsed.username}' уже занято")
+    except UserBadPasswordError:
+        print("Пароль должен быть не короче 4 символов")
+    except UserBadUsernameError:
+        print("Некорректное имя пользователя")
     except Exception as e:
         print(f"Ошибка: {e}")
 
@@ -94,29 +95,33 @@ def handle_show_portfolio(args: List[str]) -> None:
     Обработчик команды show-portfolio. Показывает портфель пользователя.
     :param args: Аргументы командной строки
     """
-    global current_user
     parser = argparse.ArgumentParser(prog="show-portfolio")
     parser.add_argument("show-portfolio")
     parser.add_argument("-b", "--base", default="USD")
+
     try:
         parsed = parser.parse_args(args)
-        if current_user is None:
+        loginned_user = UsersManager().get_loginned_user()
+        if loginned_user is None:
             print("Сначала выполните login")
             return
+        
         base = parsed.base.upper()
-        from valutatrade_hub.core.usecases import get_exchange_rates
-        rates = get_exchange_rates()
+        rates = RatesManager().get_exchange_rates_full()
         if base not in rates:
             print(f"Неизвестная базовая валюта '{base}'")
             return
-        portfolio = get_user_portfolio(current_user.user_id)
-        if not portfolio or not portfolio.wallets:
+        
+        portfolio = PortfoliosManager().get_user_portfolio(loginned_user.user_id)
+        if not portfolio.wallets:
             print("У пользователя нет кошельков.")
             return
-        print(f"Портфель пользователя '{current_user.username}' (база: {base}):")
+        
+        print(f"Портфель пользователя '{loginned_user.username}' (база: {base}):")
+
         for code, wallet in portfolio.wallets.items():
             # стоимость каждой валюты в base
-            value_in_base = wallet.balance * (rates.get(code, 1.0) / rates[base])
+            value_in_base = wallet.balance * (rates[code]["rate"] / rates[base]["rate"])
             print(f"- {code}: {wallet.balance:.4f}  → {value_in_base:.2f} {base}")
         print("-" * 33)
         total = portfolio.get_total_value(base)
@@ -131,80 +136,76 @@ def handle_buy(args: List[str]) -> None:
     Обработчик команды buy. Покупка валюты в портфель пользователя.
     :param args: Аргументы командной строки
     """
-    global current_user
     parser = argparse.ArgumentParser(prog="buy")
     parser.add_argument("buy")
     parser.add_argument("-c", "--currency", required=True)
     parser.add_argument("-a", "--amount", required=True, type=float)
+
     try:
         parsed = parser.parse_args(args)
-        if current_user is None:
+
+        loginned_user = UsersManager().get_loginned_user()
+        if loginned_user is None:
             print("Сначала выполните login")
             return
+        
         currency = parsed.currency.upper()
         amount = parsed.amount
-        from valutatrade_hub.core.usecases import buy_currency
-        code, details = buy_currency(current_user.user_id, currency, amount)
-        if code == "bad_amount":
-            print("'amount' должен быть положительным числом")
-            return
-        if code == "no_rate":
-            print(f"Не удалось получить курс для {currency}")
-            return
-        if code == "ok":
-            print(f"Покупка выполнена: {details['amount']:.4f} {details['currency']} по курсу {details['rate']:,.2f} USD/{details['currency']}")
-            print(f"Изменения в портфеле:")
-            print(f"- {details['currency']}: было {details['before']:.4f} → стало {details['after']:.4f}")
-            print(f"Оценочная стоимость покупки: {details['cost']:,.2f} USD")
+
+        details = PortfoliosManager().buy_currency(loginned_user.user_id, currency, amount)
+        print(f"Покупка выполнена: {details['amount']:.4f} {details['currency']} по курсу {details['rate']:,.2f} USD/{details['currency']}")
+        print(f"Изменения в портфеле:")
+        print(f"- {details['currency']}: было {details['before']:.4f} → стало {details['after']:.4f}")
+        print(f"Оценочная стоимость покупки: {details['cost']:,.2f} USD")
+
     except SystemExit:
         print("Ошибка: требуется указать --currency и --amount. Пример: buy --currency BTC --amount 0.05")
+    except CurrencyNotFoundError:
+        print(f"Не удалось получить курс для {currency}")
+    except ValueError:
+        print("'amount' должен быть положительным числом")
     except Exception as e:
         print(f"Ошибка: {e}")
-        #traceback.print_exc()
 
 def handle_sell(args: List[str]) -> None:
     """
     Обработчик команды sell. Продажа валюты из портфеля пользователя.
     :param args: Аргументы командной строки
     """
-    global current_user
     parser = argparse.ArgumentParser(prog="sell")
     parser.add_argument("sell")
     parser.add_argument("-c", "--currency", required=True)
     parser.add_argument("-a", "--amount", required=True, type=float)
+
     try:
         parsed = parser.parse_args(args)
-        if current_user is None:
+
+        loginned_user = UsersManager().get_loginned_user()
+        if loginned_user is None:
             print("Сначала выполните login")
             return
+        
         currency = parsed.currency.upper()
         amount = parsed.amount
-        from valutatrade_hub.core.usecases import sell_currency
-        code, details = sell_currency(current_user.user_id, currency, amount)
-        if code == "bad_amount":
-            print("'amount' должен быть положительным числом")
-            return
-        if code == "no_rate":
-            print(f"Не удалось получить курс для {currency}")
-            return
-        if code == "no_portfolio":
-            print("Портфель пользователя не найден.")
-            return
-        if code == "no_wallet":
-            print(f"Кошелёк для {currency} не найден.")
-            return
-        if code == "insufficient_funds":
-            print("Недостаточно средств на кошельке.")
-            return
-        if code == "ok":
-            print(f"Продажа выполнена: {details['amount']:.4f} {details['currency']} по курсу {details['rate']:,.2f} USD/{details['currency']}")
-            print(f"Изменения в портфеле:")
-            print(f"- {details['currency']}: было {details['before']:.4f} → стало {details['after']:.4f}")
-            print(f"Оценочная выручка: {details['proceeds']:,.2f} USD")
-            if details['usd_before'] is not None:
-                print(f"USD: было {details['usd_before']:.2f} → стало {details['usd_after']:.2f}")
+
+        details = PortfoliosManager().sell_currency(loginned_user.user_id, currency, amount)
+        print(f"Продажа выполнена: {details['amount']:.4f} {details['currency']} по курсу {details['rate']:,.2f} USD/{details['currency']}")
+        print(f"Изменения в портфеле:")
+        print(f"- {details['currency']}: было {details['before']:.4f} → стало {details['after']:.4f}")
+        print(f"Оценочная выручка: {details['proceeds']:,.2f} USD")
+        if details['usd_before'] is not None:
+            print(f"USD: было {details['usd_before']:.2f} → стало {details['usd_after']:.2f}")
+
     except SystemExit:
         print("Ошибка: требуется указать --currency и --amount. Пример: sell --currency BTC --amount 0.01")
+    except ValueError:
+        print("'amount' должен быть положительным числом")
+    except CurrencyNotFoundError:
+        print(f"Не удалось получить курс для {currency}")
+    except WalletNotFoundError:
+        print(f"Кошелёк для {currency} не найден.")
+    except InsufficientFundsError:
+        print("Недостаточно средств на кошельке.")
     except Exception as e:
         print(f"Ошибка: {e}")
 
