@@ -6,6 +6,7 @@ from datetime import datetime
 from typing import Any, Optional
 from valutatrade_hub.core.exceptions import CurrencyNotFoundError, UserAlreadyExistsError, UserBadPasswordError, UserNotFoundError
 from valutatrade_hub.core.models import User, Portfolio, Wallet
+from valutatrade_hub.decorators import log_action_simple
 from valutatrade_hub.infra.settings import SettingsLoader
 
 class UsersManager:
@@ -30,6 +31,7 @@ class UsersManager:
         result = [self._deserialize_user(u) for u in data]
         return result
 
+    @log_action_simple(hidden_params=["password"])
     def register_user(self,username: str, password: str) -> User:
         """
         Зарегистрировать нового пользователя.
@@ -51,7 +53,8 @@ class UsersManager:
         self._cache.append(user)
         _save_json(self._dataPath, [self._serialize_user(u) for u in self._cache])
         return user 
-
+    
+    @log_action_simple(hidden_params=["password"])
     def login_user(self, username: str, password: str) -> User:
         """
         Аутентифицировать пользователя.
@@ -258,6 +261,7 @@ class PortfoliosManager:
             portfolio.add_currency(currency)
         return portfolio.get_wallet(currency)
 
+    @log_action_simple()
     def buy_currency(self, user_id: int, currency: str, amount: float) -> dict:
         """
         Купить валюту для пользователя. Возвращает (код, детали) — код результата и dict с деталями (или None).
@@ -290,6 +294,7 @@ class PortfoliosManager:
             "cost": amount * rate
         }
 
+    @log_action_simple()
     def sell_currency(self, user_id: int, currency: str, amount: float) -> dict:
         """
         Продать валюту пользователя. Возвращает (код, детали) — код результата и dict с деталями (или None).
