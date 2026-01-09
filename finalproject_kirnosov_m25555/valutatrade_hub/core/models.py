@@ -44,7 +44,7 @@ class Wallet:
     def _validate_amount(self, amount: float) -> None:
         if not isinstance(amount, (int, float)):
             raise TypeError("Сумма должна быть числом")
-        if amount <= 0:
+        if amount < 0:
             raise ValueError("Сумма должна быть положительной")
 
 class User:

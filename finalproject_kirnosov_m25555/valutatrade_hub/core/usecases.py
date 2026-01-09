@@ -218,3 +218,43 @@ def get_user_portfolio(user_id: int) -> Optional[Portfolio]:
         if p.user_id == user_id:
             return p
     return None
+
+def buy_currency(user_id: int, currency: str, amount: float) -> tuple:
+    """
+    Купить валюту для пользователя. Возвращает (код, детали) — код результата и dict с деталями (или None).
+    :param user_id: ID пользователя
+    :param currency: Код валюты
+    :param amount: Количество валюты
+    :return: (код, детали или None)
+    """
+    if amount < 0:
+        return ("bad_amount", None)
+    rates = get_exchange_rates()
+    if currency not in rates:
+        return ("no_rate", None)
+    portfolios = load_data('portfolios')
+    for p in portfolios:
+        if p.user_id == user_id:
+            portfolio = p
+            break
+    else:
+        portfolio = Portfolio(user_id, {})
+        portfolios.append(portfolio)
+    # Получить кошелек (создать, если нет)
+    try:
+        wallet = portfolio.get_wallet(currency)
+    except KeyError:
+        portfolio.add_currency(currency)
+        wallet = portfolio.get_wallet(currency)
+    before = wallet.balance
+    wallet.deposit(amount)
+    update_data('portfolios', portfolios)
+    rate = rates[currency]
+    return ("ok", {
+        "currency": currency,
+        "amount": amount,
+        "rate": rate,
+        "before": before,
+        "after": wallet.balance,
+        "cost": amount * rate
+    })

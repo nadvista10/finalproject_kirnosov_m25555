@@ -95,6 +95,42 @@ def handle_show_portfolio(args: List[str]) -> None:
     except Exception as e:
         print(f"Ошибка: {e}")
 
+def handle_buy(args: List[str]) -> None:
+    """
+    Обработчик команды buy. Покупка валюты в портфель пользователя.
+    :param args: Аргументы командной строки
+    """
+    global current_user
+    parser = argparse.ArgumentParser(prog="buy")
+    parser.add_argument("buy")
+    parser.add_argument("--currency", required=True)
+    parser.add_argument("--amount", required=True, type=float)
+    try:
+        parsed = parser.parse_args(args)
+        if current_user is None:
+            print("Сначала выполните login")
+            return
+        currency = parsed.currency.upper()
+        amount = parsed.amount
+        from valutatrade_hub.core.usecases import buy_currency
+        code, details = buy_currency(current_user.user_id, currency, amount)
+        if code == "bad_amount":
+            print("'amount' должен быть положительным числом")
+            return
+        if code == "no_rate":
+            print(f"Не удалось получить курс для {currency}")
+            return
+        if code == "ok":
+            print(f"Покупка выполнена: {details['amount']:.4f} {details['currency']} по курсу {details['rate']:,.2f} USD/{details['currency']}")
+            print(f"Изменения в портфеле:")
+            print(f"- {details['currency']}: было {details['before']:.4f} → стало {details['after']:.4f}")
+            print(f"Оценочная стоимость покупки: {details['cost']:,.2f} USD")
+    except SystemExit:
+        print("Ошибка: требуется указать --currency и --amount. Пример: buy --currency BTC --amount 0.05")
+    except Exception as e:
+        print(f"Ошибка: {e}")
+        #traceback.print_exc()
+
 def command_router(cmd: str, args: List[str]) -> bool:
     """
     Роутер команд CLI. Вызывает соответствующий обработчик.
@@ -110,6 +146,9 @@ def command_router(cmd: str, args: List[str]) -> bool:
         return True
     if cmd == "show-portfolio":
         handle_show_portfolio([cmd] + args)
+        return True
+    if cmd == "buy":
+        handle_buy([cmd] + args)
         return True
     return False
 
@@ -130,7 +169,11 @@ def main() -> None:
             print("Выход.")
             break
         if command == "help":
-            print("Доступные команды:\n  register --username <имя> --password <пароль>\n  login --username <имя> --password <пароль>\n  show-portfolio [--base <валюта>]")
+            print("Доступные команды:" \
+            "\n  register --username <имя> --password <пароль>" \
+            "\n  login --username <имя> --password <пароль>" \
+            "\n  show-portfolio [--base <валюта>]" \
+            "\n  buy --currency <валюта> --amount <число>")
             continue
         try:
             args = shlex.split(command)
