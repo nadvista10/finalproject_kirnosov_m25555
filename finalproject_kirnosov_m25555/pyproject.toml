@@ -3,6 +3,7 @@ data_dir = "data/"
 users_path = "data/users.json"
 portfolios_path = "data/portfolios.json"
 rates_path = "data/rates.json"
+ttl = 300
 
 [tool.ruff]
 line-length = 88

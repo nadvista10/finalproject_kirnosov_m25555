@@ -2,7 +2,7 @@ import argparse
 from datetime import datetime
 import shlex
 from typing import List
-from valutatrade_hub.core.exceptions import CurrencyNotFoundError, InsufficientFundsError, UserAlreadyExistsError, UserBadPasswordError, UserBadUsernameError, UserNotFoundError, WalletNotFoundError
+from valutatrade_hub.core.exceptions import CurrencyNotFoundError, CurrencyRateNotFoundError, InsufficientFundsError, UserAlreadyExistsError, UserBadPasswordError, UserBadUsernameError, UserNotFoundError, WalletNotFoundError
 from valutatrade_hub.core.usecases import PortfoliosManager, RatesManager, UsersManager
 
 def handle_get_rate(args: List[str]) -> None:
@@ -21,22 +21,15 @@ def handle_get_rate(args: List[str]) -> None:
         from_currency = parsed.from_currency.upper()
         to_currency = parsed.to_currency.upper()
 
-        rates = RatesManager().get_exchange_rates_full()
+        ratio, earlier = RatesManager().get_rate(from_currency, to_currency)
 
-        if from_currency not in rates or to_currency not in rates:
-            print(f"Курс {from_currency}→{to_currency} недоступен. Повторите попытку позже.")
-            return
-        
-        from_rate = rates[from_currency]
-        to_rate = rates[to_currency]
-
-        ratio = (from_rate["rate"] / to_rate["rate"])
-        earlier = min(datetime.fromisoformat(to_rate["date"]), datetime.fromisoformat(from_rate["date"]))
         print(f"Курс {from_currency}→{to_currency}: {ratio:.8f} (обновлено {earlier.isoformat(sep=' ', timespec='seconds')})")
         print(f"Обратный курс {to_currency}→{from_currency}: {1/ratio:.8f}")
 
     except SystemExit:
         print("Ошибка: требуется указать --to и --from. Пример: get-rate --from USD --to EUR")
+    except CurrencyNotFoundError:
+        print(f"Курс {from_currency}→{to_currency} недоступен. Повторите попытку позже.")
     except Exception as e:
         print(f"Ошибка: {e}")
 
@@ -161,6 +154,8 @@ def handle_buy(args: List[str]) -> None:
     except SystemExit:
         print("Ошибка: требуется указать --currency и --amount. Пример: buy --currency BTC --amount 0.05")
     except CurrencyNotFoundError:
+        print(f"{currency} не поддерживается.")
+    except CurrencyRateNotFoundError:
         print(f"Не удалось получить курс для {currency}")
     except ValueError:
         print("'amount' должен быть положительным числом")
@@ -201,6 +196,8 @@ def handle_sell(args: List[str]) -> None:
     except ValueError:
         print("'amount' должен быть положительным числом")
     except CurrencyNotFoundError:
+        print(f"{currency} не поддерживается.")
+    except CurrencyRateNotFoundError:
         print(f"Не удалось получить курс для {currency}")
     except WalletNotFoundError:
         print(f"Кошелёк для {currency} не найден.")
@@ -257,7 +254,8 @@ def main() -> None:
             "\n  login --username <имя> --password <пароль>" \
             "\n  show-portfolio [--base <валюта>]" \
             "\n  buy --currency <валюта> --amount <число>" \
-            "\n  sell --currency <валюта> --amount <число>")
+            "\n  sell --currency <валюта> --amount <число>" \
+            "\n  get-rate --from <валюта> --to <валюта>")
             continue
         try:
             args = shlex.split(command)

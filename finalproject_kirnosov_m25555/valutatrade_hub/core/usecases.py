@@ -1,12 +1,13 @@
 import json
-import os
 import random
 import string
 from datetime import datetime
-from typing import Any, Optional
-from valutatrade_hub.core.exceptions import CurrencyNotFoundError, UserAlreadyExistsError, UserBadPasswordError, UserNotFoundError
+from typing import Optional
+from valutatrade_hub.core.currencies import get_currency
+from valutatrade_hub.core.exceptions import CurrencyRateNotFoundError, UnauthorizedUserAccessError, UserAlreadyExistsError, UserBadPasswordError, UserNotFoundError
 from valutatrade_hub.core.models import User, Portfolio, Wallet
 from valutatrade_hub.decorators import log_action_simple
+from valutatrade_hub.infra.database import load_from_file, save_to_file
 from valutatrade_hub.infra.settings import SettingsLoader
 
 class UsersManager:
@@ -27,7 +28,7 @@ class UsersManager:
             self._cache = self._load_users()
 
     def _load_users(self) -> list[User]:
-        data = _load_json(self._dataPath)
+        data = load_from_file(self._dataPath)
         result = [self._deserialize_user(u) for u in data]
         return result
 
@@ -51,7 +52,7 @@ class UsersManager:
 
         user = User(user_id, username, salt, datetime.now(), hashed)
         self._cache.append(user)
-        _save_json(self._dataPath, [self._serialize_user(u) for u in self._cache])
+        save_to_file(self._dataPath, [self._serialize_user(u) for u in self._cache])
         return user 
     
     @log_action_simple(hidden_params=["password"])
@@ -119,6 +120,7 @@ class RatesManager:
     _dataPath : str = None
     _instance : RatesManager = None
     _cache : dict[str, dict] = None
+    _ttl_seconds : int = None
 
     def __new__(cls, *args, **kwargs):
         if cls._instance is None:
@@ -130,26 +132,29 @@ class RatesManager:
             self._dataPath = SettingsLoader().get("rates_path", 'data/rates.json')
         if self._cache is None:
             self._cache = self._load_rates()
+        if self._ttl_seconds is None:
+            self._ttl_seconds = SettingsLoader().get("rates_ttl_seconds", 300)
 
     def _load_rates(self) -> dict[str, dict]:
-        data = _load_json(self._dataPath)
+        data = load_from_file(self._dataPath)
         return data
     
-    def get_exchange_rates_full(self, max_age_sec: int = 300) -> dict:
+    def get_exchange_rates_full(self) -> dict:
+
         now = datetime.now()
         for code, val in list(self._cache.items()):
             if isinstance(val, dict) and "date" in val:
                 try:
                     dt = datetime.fromisoformat(val["date"])
-                    if (now - dt).total_seconds() > max_age_sec:
+                    if (now - dt).total_seconds() > self._ttl_seconds:
                         self._cache[code] = self._update_currency_rate(code)
-                        _save_json(self._dataPath, self._cache)
+                        save_to_file(self._dataPath, self._cache)
                 except Exception:
                     self._cache[code] = self._update_currency_rate(code)
-                    _save_json(self._dataPath, self._cache)
+                    save_to_file(self._dataPath, self._cache)
             else:
                 self._cache[code] = self._update_currency_rate(code)
-                _save_json(self._dataPath, self._cache)
+                save_to_file(self._dataPath, self._cache)
         return self._cache
     
     def _update_currency_rate(self, code: str) -> dict[str, str | float]:
@@ -161,6 +166,22 @@ class RatesManager:
         code = code.upper().strip()
         rate = self._cache[code]["rate"]
         return {"rate": rate , "date": datetime.now().isoformat(sep=" ", timespec="seconds")}
+
+    def get_rate(self, from_code: str, to_code: str) -> tuple[float, datetime]:
+        from_data = get_currency(from_code)
+        to_data = get_currency(to_code)
+        rates = self.get_exchange_rates_full()
+
+        if from_code not in rates:
+            raise CurrencyRateNotFoundError(from_code)
+        if to_code not in rates:
+            raise CurrencyRateNotFoundError(to_code)
+        
+        from_rate = rates[from_code]
+        to_rate = rates[to_code]
+        ratio = (from_rate["rate"] / to_rate["rate"])
+        earlier = min(datetime.fromisoformat(to_rate["date"]), datetime.fromisoformat(from_rate["date"]))
+        return ratio, earlier
 
 class PortfoliosManager:
     _dataPath : str = None
@@ -179,7 +200,7 @@ class PortfoliosManager:
             self._cache = self._load_portfolio()
     
     def _load_portfolio(self) -> list[Portfolio]:
-        data = _load_json(self._dataPath)
+        data = load_from_file(self._dataPath)
         result = [self._deserialize_portfolio(p) for p in data]
         return result
 
@@ -247,7 +268,7 @@ class PortfoliosManager:
                 return p
         portfolio = Portfolio(user_id, {})
         self._cache.append(portfolio)
-        _save_json(self._dataPath, [self._serialize_portfolio(p) for p in self._cache])
+        save_to_file(self._dataPath, [self._serialize_portfolio(p) for p in self._cache])
 
         return portfolio
 
@@ -270,12 +291,18 @@ class PortfoliosManager:
         :param amount: Количество валюты
         :return: (код, детали или None)
         """
+        local_user = UsersManager().get_loginned_user()
+        if local_user is None or local_user.user_id != user_id:
+            raise UnauthorizedUserAccessError(user_id)
+        
         if amount <= 0:
             raise ValueError("Количество должно быть положительным")
         
+        currency_info = get_currency(currency)
+
         rates = RatesManager().get_exchange_rates_full()
         if not currency in rates:
-            raise CurrencyNotFoundError(currency)
+            raise CurrencyRateNotFoundError(currency)
         rate = rates[currency]["rate"]
         
         wallet = self._get_or_create_wallet(user_id, currency)
@@ -283,7 +310,7 @@ class PortfoliosManager:
         before = wallet.balance
         wallet.deposit(amount)
 
-        _save_json(self._dataPath, [self._serialize_portfolio(p) for p in self._cache])
+        save_to_file(self._dataPath, [self._serialize_portfolio(p) for p in self._cache])
 
         return {
             "currency": currency,
@@ -303,12 +330,18 @@ class PortfoliosManager:
         :param amount: Количество валюты
         :return: (код, детали или None)
         """
+        local_user = UsersManager().get_loginned_user()
+        if local_user is None or local_user.user_id != user_id:
+            raise UnauthorizedUserAccessError(user_id)
+        
         if amount <= 0:
             raise ValueError("Количество должно быть положительным")
         
+        currency_info = get_currency(currency)
+
         rates = RatesManager().get_exchange_rates_full()
         if not currency in rates:
-            raise CurrencyNotFoundError(currency)
+            raise CurrencyRateNotFoundError(currency)
         rate = rates[currency]["rate"]
 
         portfolio = self._get_or_create_portfolio(user_id)
@@ -326,7 +359,7 @@ class PortfoliosManager:
             usd_wallet.deposit(proceeds)
             usd_after = usd_wallet.balance
 
-        _save_json(self._dataPath, [self._serialize_portfolio(p) for p in self._cache])
+        save_to_file(self._dataPath, [self._serialize_portfolio(p) for p in self._cache])
         return {
             "currency": currency,
             "amount": amount,
@@ -337,23 +370,3 @@ class PortfoliosManager:
             "usd_before": usd_before,
             "usd_after": usd_after
         }
-
-def _load_json(path: str) -> Any:
-    """
-    Загрузить данные из JSON-файла по указанному пути.
-    :param path: Путь к файлу
-    :return: Данные из файла или []
-    """
-    if not os.path.exists(path):
-        return []
-    with open(path, encoding='utf-8') as f:
-        return json.load(f)
-
-def _save_json(path: str, data: Any) -> None:
-    """
-    Сохранить данные в JSON-файл.
-    :param path: Путь к файлу
-    :param data: Данные для сохранения
-    """
-    with open(path, 'w', encoding='utf-8') as f:
-        json.dump(data, f, ensure_ascii=False, indent=2)

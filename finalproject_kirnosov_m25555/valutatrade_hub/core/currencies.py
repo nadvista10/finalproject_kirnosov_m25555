@@ -63,5 +63,15 @@ class CryptoCurrency(Currency):
     def get_display_info(self) -> str:
         return f"[CRYPTO] {self.code} — {self.name} (Algo: {self.algorithm}, MCAP: {self.market_cap:.2e})"
 
+_currencies_db = {
+    "USD": FiatCurrency("USD", "United States Dollar", "United States"),
+    "EUR": FiatCurrency("EUR", "Euro", "European Union"),
+    "BTC": CryptoCurrency("BTC", "Bitcoin", "SHA-256", 8.5e11),
+    "ETH": CryptoCurrency("ETH", "Ethereum", "Ethash", 4.0e11),
+}
+
 def get_currency(code: str):
-    pass
+    code = code.upper().strip()
+    if code not in _currencies_db:
+        raise CurrencyNotFoundError(code)
+    return _currencies_db[code]

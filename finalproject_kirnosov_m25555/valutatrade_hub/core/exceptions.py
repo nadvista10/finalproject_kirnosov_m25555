@@ -29,3 +29,11 @@ class UserBadUsernameError(Exception):
 class WalletNotFoundError(Exception):
 	def __init__(self, currency):
 		super().__init__(f"Кошелек с валютой '{currency}' не найден")
+
+class UnauthorizedUserAccessError(Exception):
+    def __init__(self, userId):
+        super().__init__(f"Доступ к информации пользователя с ID '{userId}' запрещён")
+
+class CurrencyRateNotFoundError(Exception):
+	def __init__(self, currency):
+		super().__init__(f"Курс для валюты '{currency}' не найден")
