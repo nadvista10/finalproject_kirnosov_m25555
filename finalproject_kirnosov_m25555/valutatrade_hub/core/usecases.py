@@ -70,6 +70,16 @@ def update_data(kind: str, new_data: Optional[Any] = None) -> None:
         elif kind == 'rates':
             _save_json(RATES_PATH, new_data)
 
+def _update_currency_rate(code: str) -> tuple:
+    """
+    Заглушка: возвращает курс 0 и текущую дату для указанной валюты.
+    :param code: Код валюты (например, 'USD')
+    :return: (курс, дата)
+    """
+    code = code.upper().strip()
+    rate = load_data('rates')[code]["rate"]
+    return {"rate": rate , "date": datetime.now().isoformat(sep=" ", timespec="seconds")}
+
 def _save_json(path: str, data: Any) -> None:
     """
     Сохранить данные в JSON-файл.
@@ -197,7 +207,7 @@ def login_user(username: str, password: str) -> Tuple[str, Optional[User]]:
         return 'bad_password', None
     return 'ok', user
 
-def get_exchange_rates() -> dict:
+def get_exchange_rates(max_age_sec: int = 300) -> dict:
     """
     Получить словарь курсов валют из rates.json или кэша.
     :return: Словарь курсов
@@ -205,7 +215,22 @@ def get_exchange_rates() -> dict:
     rates = load_data('rates')
     if not isinstance(rates, dict):
         raise ValueError("Некорректный формат файла rates.json")
-    return rates
+    
+    now = datetime.now()
+    transformed_rates = {}
+    for code, val in list(rates.items()):
+        if isinstance(val, dict) and "date" in val:
+            try:
+                dt = datetime.fromisoformat(val["date"])
+                if (now - dt).total_seconds() > max_age_sec:
+                    rates[code] = _update_currency_rate(code)
+            except Exception:
+                rates[code] = _update_currency_rate(code)
+        else:
+            rates[code] = _update_currency_rate(code)
+        transformed_rates[code] = rates[code]["rate"]
+    update_data('rates', rates)
+    return transformed_rates
 
 def get_user_portfolio(user_id: int) -> Optional[Portfolio]:
     """
