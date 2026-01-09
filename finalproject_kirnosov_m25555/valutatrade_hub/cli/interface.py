@@ -14,8 +14,8 @@ def handle_login(args: List[str]) -> None:
     global current_user
     parser = argparse.ArgumentParser(prog="login")
     parser.add_argument("login")
-    parser.add_argument("--username", required=True)
-    parser.add_argument("--password", required=True)
+    parser.add_argument("-u", "--username", required=True)
+    parser.add_argument("-p", "--password", required=True)
     try:
         parsed = parser.parse_args(args)
         code, user = login_user(parsed.username, parsed.password)
@@ -40,8 +40,8 @@ def handle_register(args: List[str]) -> None:
     """
     parser = argparse.ArgumentParser(prog="register")
     parser.add_argument("register")
-    parser.add_argument("--username", required=True)
-    parser.add_argument("--password", required=True)
+    parser.add_argument("-u", "--username", required=True)
+    parser.add_argument("-p", "--password", required=True)
     try:
         parsed = parser.parse_args(args)
         code, user = register_user(parsed.username, parsed.password)
@@ -66,7 +66,7 @@ def handle_show_portfolio(args: List[str]) -> None:
     global current_user
     parser = argparse.ArgumentParser(prog="show-portfolio")
     parser.add_argument("show-portfolio")
-    parser.add_argument("--base", default="USD")
+    parser.add_argument("-b", "--base", default="USD")
     try:
         parsed = parser.parse_args(args)
         if current_user is None:
@@ -103,8 +103,8 @@ def handle_buy(args: List[str]) -> None:
     global current_user
     parser = argparse.ArgumentParser(prog="buy")
     parser.add_argument("buy")
-    parser.add_argument("--currency", required=True)
-    parser.add_argument("--amount", required=True, type=float)
+    parser.add_argument("-c", "--currency", required=True)
+    parser.add_argument("-a", "--amount", required=True, type=float)
     try:
         parsed = parser.parse_args(args)
         if current_user is None:
@@ -139,8 +139,8 @@ def handle_sell(args: List[str]) -> None:
     global current_user
     parser = argparse.ArgumentParser(prog="sell")
     parser.add_argument("sell")
-    parser.add_argument("--currency", required=True)
-    parser.add_argument("--amount", required=True, type=float)
+    parser.add_argument("-c", "--currency", required=True)
+    parser.add_argument("-a", "--amount", required=True, type=float)
     try:
         parsed = parser.parse_args(args)
         if current_user is None:
