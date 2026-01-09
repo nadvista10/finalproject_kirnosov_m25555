@@ -1,10 +1,41 @@
 import argparse
+from datetime import datetime
 import shlex
 from typing import List, Optional
-from valutatrade_hub.core.usecases import register_user, login_user, get_user_portfolio, get_exchange_rates
+from valutatrade_hub.core.usecases import get_exchange_rates_full, register_user, login_user, get_user_portfolio, get_exchange_rates
 
 # Глобальная переменная для хранения текущего пользователя
 current_user = None
+
+def handle_get_rate(args: List[str]) -> None:
+    """
+    Обработчик команды get-rate. Показывает курс одной валюты к другой.
+    :param args: Аргументы командной строки
+    """
+    parser = argparse.ArgumentParser(prog="get-rate")
+    parser.add_argument("get-rate")
+    parser.add_argument("-f", "--from", dest='from_currency', required=True)
+    parser.add_argument("-t", "--to", dest='to_currency', required=True)
+    try:
+        parsed = parser.parse_args(args)
+        from_currency = parsed.from_currency.upper()
+        to_currency = parsed.to_currency.upper()
+        rates = get_exchange_rates_full()
+        if from_currency not in rates or to_currency not in rates:
+            print(f"Курс {from_currency}→{to_currency} недоступен. Повторите попытку позже.")
+            return
+        from_rate = rates.get(from_currency)
+        to_rate = rates.get(to_currency)
+
+        ratio = (from_rate["rate"] / to_rate["rate"])
+        earlier = min(datetime.fromisoformat(to_rate["date"]), datetime.fromisoformat(from_rate["date"]))
+        print(f"Курс {from_currency}→{to_currency}: {ratio:.8f} (обновлено {earlier.isoformat(sep=' ', timespec='seconds')})")
+        print(f"Обратный курс {to_currency}→{from_currency}: {1/ratio:.8f}")
+
+    except SystemExit:
+        print("Ошибка: требуется указать --to и --from. Пример: get-rate --from USD --to EUR")
+    except Exception as e:
+        print(f"Ошибка: {e}")
 
 def handle_login(args: List[str]) -> None:
     """
@@ -198,6 +229,9 @@ def command_router(cmd: str, args: List[str]) -> bool:
         return True
     if cmd == "sell":
         handle_sell([cmd] + args)
+        return True
+    if cmd == "get-rate":
+        handle_get_rate([cmd] + args)
         return True
     return False
 

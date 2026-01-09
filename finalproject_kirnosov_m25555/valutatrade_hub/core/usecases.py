@@ -207,7 +207,7 @@ def login_user(username: str, password: str) -> Tuple[str, Optional[User]]:
         return 'bad_password', None
     return 'ok', user
 
-def get_exchange_rates(max_age_sec: int = 300) -> dict:
+def get_exchange_rates_full(max_age_sec: int = 300) -> dict:
     """
     Получить словарь курсов валют из rates.json или кэша.
     :return: Словарь курсов
@@ -217,7 +217,6 @@ def get_exchange_rates(max_age_sec: int = 300) -> dict:
         raise ValueError("Некорректный формат файла rates.json")
     
     now = datetime.now()
-    transformed_rates = {}
     for code, val in list(rates.items()):
         if isinstance(val, dict) and "date" in val:
             try:
@@ -228,8 +227,16 @@ def get_exchange_rates(max_age_sec: int = 300) -> dict:
                 rates[code] = _update_currency_rate(code)
         else:
             rates[code] = _update_currency_rate(code)
-        transformed_rates[code] = rates[code]["rate"]
     update_data('rates', rates)
+    return rates
+
+def get_exchange_rates(max_age_sec: int = 300) -> dict:
+    """
+    Получить словарь курсов валют из rates.json или кэша.
+    :return: Словарь курсов
+    """
+    full_rates = get_exchange_rates_full(max_age_sec)
+    transformed_rates = {code: val["rate"] for code, val in full_rates.items()}
     return transformed_rates
 
 def get_user_portfolio(user_id: int) -> Optional[Portfolio]:
