@@ -219,6 +219,39 @@ def get_user_portfolio(user_id: int) -> Optional[Portfolio]:
             return p
     return None
 
+def _get_or_create_portfolio(user_id: int, portfolios: list) -> Portfolio:
+    """
+    Получить портфель пользователя из списка или создать новый, если не найден.
+    :param user_id: ID пользователя
+    :param portfolios: Список портфелей
+    :return: Portfolio
+    """
+    for p in portfolios:
+        if p.user_id == user_id:
+            return p
+    portfolio = Portfolio(user_id, {})
+    portfolios.append(portfolio)
+    return portfolio
+
+def _get_or_create_wallet(portfolio: Portfolio, currency: str) -> Wallet:
+    """
+    Получить кошелёк по валюте или создать новый, если не найден.
+    """
+    try:
+        return portfolio.get_wallet(currency)
+    except KeyError:
+        portfolio.add_currency(currency)
+        return portfolio.get_wallet(currency)
+
+def _get_rates(currency: str) -> tuple:
+    """
+    Получить курсы валют и проверить наличие валюты.
+    """
+    rates = get_exchange_rates()
+    if currency not in rates:
+        return None, None
+    return rates, rates[currency]
+
 def buy_currency(user_id: int, currency: str, amount: float) -> tuple:
     """
     Купить валюту для пользователя. Возвращает (код, детали) — код результата и dict с деталями (или None).
@@ -227,29 +260,17 @@ def buy_currency(user_id: int, currency: str, amount: float) -> tuple:
     :param amount: Количество валюты
     :return: (код, детали или None)
     """
-    if amount < 0:
+    if amount <= 0:
         return ("bad_amount", None)
-    rates = get_exchange_rates()
-    if currency not in rates:
+    rates, rate = _get_rates(currency)
+    if not rates:
         return ("no_rate", None)
     portfolios = load_data('portfolios')
-    for p in portfolios:
-        if p.user_id == user_id:
-            portfolio = p
-            break
-    else:
-        portfolio = Portfolio(user_id, {})
-        portfolios.append(portfolio)
-    # Получить кошелек (создать, если нет)
-    try:
-        wallet = portfolio.get_wallet(currency)
-    except KeyError:
-        portfolio.add_currency(currency)
-        wallet = portfolio.get_wallet(currency)
+    portfolio = _get_or_create_portfolio(user_id, portfolios)
+    wallet = _get_or_create_wallet(portfolio, currency)
     before = wallet.balance
     wallet.deposit(amount)
     update_data('portfolios', portfolios)
-    rate = rates[currency]
     return ("ok", {
         "currency": currency,
         "amount": amount,
@@ -269,17 +290,11 @@ def sell_currency(user_id: int, currency: str, amount: float) -> tuple:
     """
     if amount <= 0:
         return ("bad_amount", None)
-    rates = get_exchange_rates()
-    if currency not in rates:
+    rates, rate = _get_rates(currency)
+    if not rates:
         return ("no_rate", None)
-    portfolio = None
     portfolios = load_data('portfolios')
-    for p in portfolios:
-        if p.user_id == user_id:
-            portfolio = p
-            break
-    if not portfolio:
-        return ("no_portfolio", None)
+    portfolio = _get_or_create_portfolio(user_id, portfolios)
     try:
         wallet = portfolio.get_wallet(currency)
     except KeyError:
@@ -288,19 +303,14 @@ def sell_currency(user_id: int, currency: str, amount: float) -> tuple:
     if amount > wallet.balance:
         return ("insufficient_funds", None)
     wallet.withdraw(amount)
-    proceeds = amount * rates[currency]
+    proceeds = amount * rate
     usd_before = usd_after = None
     if currency != "USD":
-        try:
-            usd_wallet = portfolio.get_wallet("USD")
-        except KeyError:
-            portfolio.add_currency("USD")
-            usd_wallet = portfolio.get_wallet("USD")
+        usd_wallet = _get_or_create_wallet(portfolio, "USD")
         usd_before = usd_wallet.balance
         usd_wallet.deposit(proceeds)
         usd_after = usd_wallet.balance
     update_data('portfolios', portfolios)
-    rate = rates[currency]
     return ("ok", {
         "currency": currency,
         "amount": amount,
