@@ -258,3 +258,56 @@ def buy_currency(user_id: int, currency: str, amount: float) -> tuple:
         "after": wallet.balance,
         "cost": amount * rate
     })
+
+def sell_currency(user_id: int, currency: str, amount: float) -> tuple:
+    """
+    Продать валюту пользователя. Возвращает (код, детали) — код результата и dict с деталями (или None).
+    :param user_id: ID пользователя
+    :param currency: Код валюты
+    :param amount: Количество валюты
+    :return: (код, детали или None)
+    """
+    if amount <= 0:
+        return ("bad_amount", None)
+    rates = get_exchange_rates()
+    if currency not in rates:
+        return ("no_rate", None)
+    portfolio = None
+    portfolios = load_data('portfolios')
+    for p in portfolios:
+        if p.user_id == user_id:
+            portfolio = p
+            break
+    if not portfolio:
+        return ("no_portfolio", None)
+    try:
+        wallet = portfolio.get_wallet(currency)
+    except KeyError:
+        return ("no_wallet", None)
+    before = wallet.balance
+    if amount > wallet.balance:
+        return ("insufficient_funds", None)
+    wallet.withdraw(amount)
+    proceeds = amount * rates[currency]
+    usd_before = usd_after = None
+    if currency != "USD":
+        try:
+            usd_wallet = portfolio.get_wallet("USD")
+        except KeyError:
+            portfolio.add_currency("USD")
+            usd_wallet = portfolio.get_wallet("USD")
+        usd_before = usd_wallet.balance
+        usd_wallet.deposit(proceeds)
+        usd_after = usd_wallet.balance
+    update_data('portfolios', portfolios)
+    rate = rates[currency]
+    return ("ok", {
+        "currency": currency,
+        "amount": amount,
+        "rate": rate,
+        "before": before,
+        "after": wallet.balance,
+        "proceeds": proceeds,
+        "usd_before": usd_before,
+        "usd_after": usd_after
+    })

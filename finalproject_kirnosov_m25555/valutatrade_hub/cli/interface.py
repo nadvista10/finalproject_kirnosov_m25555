@@ -131,6 +131,52 @@ def handle_buy(args: List[str]) -> None:
         print(f"Ошибка: {e}")
         #traceback.print_exc()
 
+def handle_sell(args: List[str]) -> None:
+    """
+    Обработчик команды sell. Продажа валюты из портфеля пользователя.
+    :param args: Аргументы командной строки
+    """
+    global current_user
+    parser = argparse.ArgumentParser(prog="sell")
+    parser.add_argument("sell")
+    parser.add_argument("--currency", required=True)
+    parser.add_argument("--amount", required=True, type=float)
+    try:
+        parsed = parser.parse_args(args)
+        if current_user is None:
+            print("Сначала выполните login")
+            return
+        currency = parsed.currency.upper()
+        amount = parsed.amount
+        from valutatrade_hub.core.usecases import sell_currency
+        code, details = sell_currency(current_user.user_id, currency, amount)
+        if code == "bad_amount":
+            print("'amount' должен быть положительным числом")
+            return
+        if code == "no_rate":
+            print(f"Не удалось получить курс для {currency}")
+            return
+        if code == "no_portfolio":
+            print("Портфель пользователя не найден.")
+            return
+        if code == "no_wallet":
+            print(f"Кошелёк для {currency} не найден.")
+            return
+        if code == "insufficient_funds":
+            print("Недостаточно средств на кошельке.")
+            return
+        if code == "ok":
+            print(f"Продажа выполнена: {details['amount']:.4f} {details['currency']} по курсу {details['rate']:,.2f} USD/{details['currency']}")
+            print(f"Изменения в портфеле:")
+            print(f"- {details['currency']}: было {details['before']:.4f} → стало {details['after']:.4f}")
+            print(f"Оценочная выручка: {details['proceeds']:,.2f} USD")
+            if details['usd_before'] is not None:
+                print(f"USD: было {details['usd_before']:.2f} → стало {details['usd_after']:.2f}")
+    except SystemExit:
+        print("Ошибка: требуется указать --currency и --amount. Пример: sell --currency BTC --amount 0.01")
+    except Exception as e:
+        print(f"Ошибка: {e}")
+
 def command_router(cmd: str, args: List[str]) -> bool:
     """
     Роутер команд CLI. Вызывает соответствующий обработчик.
@@ -149,6 +195,9 @@ def command_router(cmd: str, args: List[str]) -> bool:
         return True
     if cmd == "buy":
         handle_buy([cmd] + args)
+        return True
+    if cmd == "sell":
+        handle_sell([cmd] + args)
         return True
     return False
 
@@ -173,7 +222,8 @@ def main() -> None:
             "\n  register --username <имя> --password <пароль>" \
             "\n  login --username <имя> --password <пароль>" \
             "\n  show-portfolio [--base <валюта>]" \
-            "\n  buy --currency <валюта> --amount <число>")
+            "\n  buy --currency <валюта> --amount <число>" \
+            "\n  sell --currency <валюта> --amount <число>")
             continue
         try:
             args = shlex.split(command)
