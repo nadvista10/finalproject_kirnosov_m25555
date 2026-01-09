@@ -332,8 +332,6 @@ def sell_currency(user_id: int, currency: str, amount: float) -> tuple:
     except KeyError:
         return ("no_wallet", None)
     before = wallet.balance
-    if amount > wallet.balance:
-        return ("insufficient_funds", None)
     wallet.withdraw(amount)
     proceeds = amount * rate
     usd_before = usd_after = None
