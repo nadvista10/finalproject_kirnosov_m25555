@@ -59,3 +59,7 @@ EXCHANGERATE_API_KEY=...
 ## Команды CLI
 
 Справка: `help`
+
+## Asciinema
+
+Запись asciinema доступна по ссылке: [Клик](https://asciinema.org/a/AR6JMTASrwCTGjcY)

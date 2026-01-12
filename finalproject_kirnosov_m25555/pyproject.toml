@@ -9,7 +9,10 @@ ttl = 300
 [tool.ruff]
 line-length = 88
 exclude = [".git", "__pycache__", "docs", "build", "dist"]
+
 [tool.poetry]
+description = "Final project for Python course"
+authors = ["Egor Kirnosov <egor@example.com>"]
 name = "finalproject-kirnosov_m25555"
 version = "0.1.0"
 packages = [{ include = "valutatrade_hub" }]
