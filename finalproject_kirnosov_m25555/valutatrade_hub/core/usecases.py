@@ -159,7 +159,7 @@ class RatesManager:
 
     def _transform_format(self, new_format):
         return new_format["pairs"]
-
+    @log_action_simple()
     def _update_currency_rate(
         self, update_gecko=True, update_exchange=True
     ) -> dict[str, str | float]:
