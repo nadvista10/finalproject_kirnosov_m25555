@@ -1,7 +1,7 @@
 import os
-from dataclasses import dataclass
 
-#@dataclass
+
+# @dataclass
 class ParserConfig:
     # Ключ загружается из переменной окружения
     EXCHANGERATE_API_KEY: str = os.getenv("EXCHANGERATE_API_KEY")
@@ -20,11 +20,7 @@ class ParserConfig:
         "BTC": ("BTC", "Bitcoin", "SHA-256", 8.5e11),
         "ETH": ("ETH", "Ethereum", "Ethash", 4.0e11),
     }
-    CRYPTO_ID_MAP: dict = {
-        "BTC": "bitcoin",
-        "ETH": "ethereum"
-    }
-    
+    CRYPTO_ID_MAP: dict = {"BTC": "bitcoin", "ETH": "ethereum"}
 
     # Пути
     RATES_FILE_PATH: str = "data/rates.json"
