@@ -1,8 +1,6 @@
 import argparse
-from datetime import datetime
 import shlex
 from typing import List
-from valutatrade_hub.parser_service.api_clients import CoinGeckoClient, ExchangeRateApiClient
 from valutatrade_hub.core.exceptions import CurrencyNotFoundError, CurrencyRateNotFoundError, InsufficientFundsError, UserAlreadyExistsError, UserBadPasswordError, UserBadUsernameError, UserNotFoundError, WalletNotFoundError
 from valutatrade_hub.core.usecases import PortfoliosManager, RatesManager, UsersManager
 
@@ -207,6 +205,34 @@ def handle_sell(args: List[str]) -> None:
     except Exception as e:
         print(f"Ошибка: {e}")
 
+# --- Новая команда ---
+def handle_update_rates(args: List[str]) -> None:
+    """
+    Обработчик команды update-rates. Обновляет курсы валют из указанных источников.
+    :param args: Аргументы командной строки
+    """
+    parser = argparse.ArgumentParser(prog="update-rates")
+    parser.add_argument("update-rates")
+    parser.add_argument("--source", choices=["coingecko", "exchangerate"], required=False)
+
+    try:
+        parsed = parser.parse_args(args)
+        source = parsed.source
+        update_gecko = update_exchange = True
+        if source == "coingecko":
+            update_exchange = False
+        elif source == "exchangerate":
+            update_gecko = False
+        RatesManager().update_pairs(update_gecko=update_gecko, update_exchange=update_exchange)
+        if source:
+            print(f"Курсы успешно обновлены из источника: {source}")
+        else:
+            print("Курсы успешно обновлены из всех источников.")
+    except SystemExit:
+        print("Ошибка: требуется указать правильные аргументы. Пример: update-rates [--source coingecko|exchangerate]")
+    except Exception as e:
+        print(f"Ошибка: {e}")
+
 def command_router(cmd: str, args: List[str]) -> bool:
     """
     Роутер команд CLI. Вызывает соответствующий обработчик.
@@ -232,6 +258,9 @@ def command_router(cmd: str, args: List[str]) -> bool:
     if cmd == "get-rate":
         handle_get_rate([cmd] + args)
         return True
+    if cmd == "update-rates":
+        handle_update_rates([cmd] + args)
+        return True
     return False
 
 def main() -> None:
@@ -256,7 +285,8 @@ def main() -> None:
             "\n  show-portfolio [--base <валюта>]" \
             "\n  buy --currency <валюта> --amount <число>" \
             "\n  sell --currency <валюта> --amount <число>" \
-            "\n  get-rate --from <валюта> --to <валюта>")
+            "\n  get-rate --from <валюта> --to <валюта>" \
+            "\n  update-rates [--source coingecko|exchangerate]")
             continue
         try:
             args = shlex.split(command)

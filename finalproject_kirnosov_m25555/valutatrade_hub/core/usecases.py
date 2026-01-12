@@ -196,7 +196,7 @@ class RatesManager:
         from_rate = rates[from_code]
         to_rate = rates[to_code]
         ratio = (from_rate["rate"] / to_rate["rate"])
-        earlier = min(datetime.fromisoformat(to_rate["date"]), datetime.fromisoformat(from_rate["date"]))
+        earlier = min(datetime.fromisoformat(to_rate["updated_at"]), datetime.fromisoformat(from_rate["updated_at"]))
         return ratio, earlier
 
 class PortfoliosManager:
