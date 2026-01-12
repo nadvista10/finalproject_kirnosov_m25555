@@ -77,7 +77,7 @@ class ExchangeRateApiClient(BaseApiClient):
 		for code in self.fiat_codes:
 			if code in rates:
 				result[code] = {
-					"rate": rates[code],
+					"rate": 1/rates[code],
 					"updated_at": timestamp,
 					"source": "ExchangeRate-API"
 				}

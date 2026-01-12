@@ -184,6 +184,7 @@ class RatesManager:
             for cur, info in exchange.items():
                 self._cache["pairs"][cur] = info
                 self._update_history(cur, info)
+        self._cache["last_refresh"] = datetime.now().isoformat()
         save_to_file(self._dataPath, self._cache)
 
     def _update_history(self, currency, data) -> None:

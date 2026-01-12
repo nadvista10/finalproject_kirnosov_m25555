@@ -31,6 +31,110 @@
       "rate": 92022,
       "timestamp": "2026-01-12T19:36:29Z",
       "source": "CoinGecko"
+    },
+    {
+      "id": "BTC_USD_2026-01-12T19:46:43Z",
+      "from_currency": "BTC",
+      "to_currency": "USD",
+      "rate": 92066,
+      "timestamp": "2026-01-12T19:46:43Z",
+      "source": "CoinGecko"
+    },
+    {
+      "id": "BTC_USD_2026-01-12T19:47:03Z",
+      "from_currency": "BTC",
+      "to_currency": "USD",
+      "rate": 92131,
+      "timestamp": "2026-01-12T19:47:03Z",
+      "source": "CoinGecko"
+    },
+    {
+      "id": "BTC_USD_2026-01-12T20:02:48Z",
+      "from_currency": "BTC",
+      "to_currency": "USD",
+      "rate": 92087,
+      "timestamp": "2026-01-12T20:02:48Z",
+      "source": "CoinGecko"
+    },
+    {
+      "id": "BTC_USD_2026-01-12T20:03:28Z",
+      "from_currency": "BTC",
+      "to_currency": "USD",
+      "rate": 92087,
+      "timestamp": "2026-01-12T20:03:28Z",
+      "source": "CoinGecko"
+    },
+    {
+      "id": "BTC_USD_2026-01-12T20:03:28Z",
+      "from_currency": "BTC",
+      "to_currency": "USD",
+      "rate": 92087,
+      "timestamp": "2026-01-12T20:03:28Z",
+      "source": "CoinGecko"
+    },
+    {
+      "id": "BTC_USD_2026-01-12T20:03:29Z",
+      "from_currency": "BTC",
+      "to_currency": "USD",
+      "rate": 92087,
+      "timestamp": "2026-01-12T20:03:29Z",
+      "source": "CoinGecko"
+    },
+    {
+      "id": "BTC_USD_2026-01-12T20:04:03Z",
+      "from_currency": "BTC",
+      "to_currency": "USD",
+      "rate": 92088,
+      "timestamp": "2026-01-12T20:04:03Z",
+      "source": "CoinGecko"
+    },
+    {
+      "id": "BTC_USD_2026-01-12T20:05:36Z",
+      "from_currency": "BTC",
+      "to_currency": "USD",
+      "rate": 92127,
+      "timestamp": "2026-01-12T20:05:36Z",
+      "source": "CoinGecko"
+    },
+    {
+      "id": "BTC_USD_2026-01-12T20:05:37Z",
+      "from_currency": "BTC",
+      "to_currency": "USD",
+      "rate": 92127,
+      "timestamp": "2026-01-12T20:05:37Z",
+      "source": "CoinGecko"
+    },
+    {
+      "id": "BTC_USD_2026-01-12T20:05:38Z",
+      "from_currency": "BTC",
+      "to_currency": "USD",
+      "rate": 92127,
+      "timestamp": "2026-01-12T20:05:38Z",
+      "source": "CoinGecko"
+    },
+    {
+      "id": "BTC_USD_2026-01-12T20:08:42Z",
+      "from_currency": "BTC",
+      "to_currency": "USD",
+      "rate": 92167,
+      "timestamp": "2026-01-12T20:08:42Z",
+      "source": "CoinGecko"
+    },
+    {
+      "id": "BTC_USD_2026-01-12T20:15:06Z",
+      "from_currency": "BTC",
+      "to_currency": "USD",
+      "rate": 91883,
+      "timestamp": "2026-01-12T20:15:06Z",
+      "source": "CoinGecko"
+    },
+    {
+      "id": "BTC_USD_2026-01-12T20:20:08Z",
+      "from_currency": "BTC",
+      "to_currency": "USD",
+      "rate": 91911,
+      "timestamp": "2026-01-12T20:20:08Z",
+      "source": "CoinGecko"
     }
   ],
   "ETH": [
@@ -65,6 +169,110 @@
       "rate": 3131.49,
       "timestamp": "2026-01-12T19:36:29Z",
       "source": "CoinGecko"
+    },
+    {
+      "id": "ETH_USD_2026-01-12T19:46:43Z",
+      "from_currency": "ETH",
+      "to_currency": "USD",
+      "rate": 3128.69,
+      "timestamp": "2026-01-12T19:46:43Z",
+      "source": "CoinGecko"
+    },
+    {
+      "id": "ETH_USD_2026-01-12T19:47:03Z",
+      "from_currency": "ETH",
+      "to_currency": "USD",
+      "rate": 3130.42,
+      "timestamp": "2026-01-12T19:47:03Z",
+      "source": "CoinGecko"
+    },
+    {
+      "id": "ETH_USD_2026-01-12T20:02:48Z",
+      "from_currency": "ETH",
+      "to_currency": "USD",
+      "rate": 3128.9,
+      "timestamp": "2026-01-12T20:02:48Z",
+      "source": "CoinGecko"
+    },
+    {
+      "id": "ETH_USD_2026-01-12T20:03:28Z",
+      "from_currency": "ETH",
+      "to_currency": "USD",
+      "rate": 3128.9,
+      "timestamp": "2026-01-12T20:03:28Z",
+      "source": "CoinGecko"
+    },
+    {
+      "id": "ETH_USD_2026-01-12T20:03:28Z",
+      "from_currency": "ETH",
+      "to_currency": "USD",
+      "rate": 3128.9,
+      "timestamp": "2026-01-12T20:03:28Z",
+      "source": "CoinGecko"
+    },
+    {
+      "id": "ETH_USD_2026-01-12T20:03:29Z",
+      "from_currency": "ETH",
+      "to_currency": "USD",
+      "rate": 3128.9,
+      "timestamp": "2026-01-12T20:03:29Z",
+      "source": "CoinGecko"
+    },
+    {
+      "id": "ETH_USD_2026-01-12T20:04:03Z",
+      "from_currency": "ETH",
+      "to_currency": "USD",
+      "rate": 3129.56,
+      "timestamp": "2026-01-12T20:04:03Z",
+      "source": "CoinGecko"
+    },
+    {
+      "id": "ETH_USD_2026-01-12T20:05:36Z",
+      "from_currency": "ETH",
+      "to_currency": "USD",
+      "rate": 3131.61,
+      "timestamp": "2026-01-12T20:05:36Z",
+      "source": "CoinGecko"
+    },
+    {
+      "id": "ETH_USD_2026-01-12T20:05:37Z",
+      "from_currency": "ETH",
+      "to_currency": "USD",
+      "rate": 3131.61,
+      "timestamp": "2026-01-12T20:05:37Z",
+      "source": "CoinGecko"
+    },
+    {
+      "id": "ETH_USD_2026-01-12T20:05:38Z",
+      "from_currency": "ETH",
+      "to_currency": "USD",
+      "rate": 3131.61,
+      "timestamp": "2026-01-12T20:05:38Z",
+      "source": "CoinGecko"
+    },
+    {
+      "id": "ETH_USD_2026-01-12T20:08:42Z",
+      "from_currency": "ETH",
+      "to_currency": "USD",
+      "rate": 3132.55,
+      "timestamp": "2026-01-12T20:08:42Z",
+      "source": "CoinGecko"
+    },
+    {
+      "id": "ETH_USD_2026-01-12T20:15:06Z",
+      "from_currency": "ETH",
+      "to_currency": "USD",
+      "rate": 3125.36,
+      "timestamp": "2026-01-12T20:15:06Z",
+      "source": "CoinGecko"
+    },
+    {
+      "id": "ETH_USD_2026-01-12T20:20:08Z",
+      "from_currency": "ETH",
+      "to_currency": "USD",
+      "rate": 3125.54,
+      "timestamp": "2026-01-12T20:20:08Z",
+      "source": "CoinGecko"
     }
   ],
   "USD": [
@@ -91,6 +299,118 @@
       "rate": 1,
       "timestamp": "2026-01-12T19:36:29Z",
       "source": "ExchangeRate-API"
+    },
+    {
+      "id": "USD_USD_2026-01-12T19:46:43Z",
+      "from_currency": "USD",
+      "to_currency": "USD",
+      "rate": 1,
+      "timestamp": "2026-01-12T19:46:43Z",
+      "source": "ExchangeRate-API"
+    },
+    {
+      "id": "USD_USD_2026-01-12T19:47:03Z",
+      "from_currency": "USD",
+      "to_currency": "USD",
+      "rate": 1,
+      "timestamp": "2026-01-12T19:47:03Z",
+      "source": "ExchangeRate-API"
+    },
+    {
+      "id": "USD_USD_2026-01-12T20:02:48Z",
+      "from_currency": "USD",
+      "to_currency": "USD",
+      "rate": 1,
+      "timestamp": "2026-01-12T20:02:48Z",
+      "source": "ExchangeRate-API"
+    },
+    {
+      "id": "USD_USD_2026-01-12T20:03:28Z",
+      "from_currency": "USD",
+      "to_currency": "USD",
+      "rate": 1,
+      "timestamp": "2026-01-12T20:03:28Z",
+      "source": "ExchangeRate-API"
+    },
+    {
+      "id": "USD_USD_2026-01-12T20:03:29Z",
+      "from_currency": "USD",
+      "to_currency": "USD",
+      "rate": 1,
+      "timestamp": "2026-01-12T20:03:29Z",
+      "source": "ExchangeRate-API"
+    },
+    {
+      "id": "USD_USD_2026-01-12T20:03:29Z",
+      "from_currency": "USD",
+      "to_currency": "USD",
+      "rate": 1,
+      "timestamp": "2026-01-12T20:03:29Z",
+      "source": "ExchangeRate-API"
+    },
+    {
+      "id": "USD_USD_2026-01-12T20:04:04Z",
+      "from_currency": "USD",
+      "to_currency": "USD",
+      "rate": 1,
+      "timestamp": "2026-01-12T20:04:04Z",
+      "source": "ExchangeRate-API"
+    },
+    {
+      "id": "USD_USD_2026-01-12T20:05:36Z",
+      "from_currency": "USD",
+      "to_currency": "USD",
+      "rate": 1,
+      "timestamp": "2026-01-12T20:05:36Z",
+      "source": "ExchangeRate-API"
+    },
+    {
+      "id": "USD_USD_2026-01-12T20:05:37Z",
+      "from_currency": "USD",
+      "to_currency": "USD",
+      "rate": 1,
+      "timestamp": "2026-01-12T20:05:37Z",
+      "source": "ExchangeRate-API"
+    },
+    {
+      "id": "USD_USD_2026-01-12T20:05:38Z",
+      "from_currency": "USD",
+      "to_currency": "USD",
+      "rate": 1,
+      "timestamp": "2026-01-12T20:05:38Z",
+      "source": "ExchangeRate-API"
+    },
+    {
+      "id": "USD_USD_2026-01-12T20:08:43Z",
+      "from_currency": "USD",
+      "to_currency": "USD",
+      "rate": 1,
+      "timestamp": "2026-01-12T20:08:43Z",
+      "source": "ExchangeRate-API"
+    },
+    {
+      "id": "USD_USD_2026-01-12T20:15:06Z",
+      "from_currency": "USD",
+      "to_currency": "USD",
+      "rate": 1.0,
+      "timestamp": "2026-01-12T20:15:06Z",
+      "source": "ExchangeRate-API"
+    },
+    {
+      "id": "USD_USD_2026-01-12T20:20:11Z",
+      "from_currency": "USD",
+      "to_currency": "USD",
+      "rate": 1.0,
+      "timestamp": "2026-01-12T20:20:11Z",
+      "source": "ExchangeRate-API"
+    },
+    {
+      "id": "USD_USD_2026-01-12T20:21:35Z",
+      "from_currency": "USD",
+      "to_currency": "USD",
+      "rate": 1.0,
+      "timestamp": "2026-01-12T20:21:35Z",
+      "source": "ExchangeRate-API"
     }
   ],
   "EUR": [
@@ -116,6 +436,118 @@
       "to_currency": "USD",
       "rate": 0.8597,
       "timestamp": "2026-01-12T19:36:29Z",
+      "source": "ExchangeRate-API"
+    },
+    {
+      "id": "EUR_USD_2026-01-12T19:46:43Z",
+      "from_currency": "EUR",
+      "to_currency": "USD",
+      "rate": 0.8597,
+      "timestamp": "2026-01-12T19:46:43Z",
+      "source": "ExchangeRate-API"
+    },
+    {
+      "id": "EUR_USD_2026-01-12T19:47:03Z",
+      "from_currency": "EUR",
+      "to_currency": "USD",
+      "rate": 0.8597,
+      "timestamp": "2026-01-12T19:47:03Z",
+      "source": "ExchangeRate-API"
+    },
+    {
+      "id": "EUR_USD_2026-01-12T20:02:48Z",
+      "from_currency": "EUR",
+      "to_currency": "USD",
+      "rate": 0.8597,
+      "timestamp": "2026-01-12T20:02:48Z",
+      "source": "ExchangeRate-API"
+    },
+    {
+      "id": "EUR_USD_2026-01-12T20:03:28Z",
+      "from_currency": "EUR",
+      "to_currency": "USD",
+      "rate": 0.8597,
+      "timestamp": "2026-01-12T20:03:28Z",
+      "source": "ExchangeRate-API"
+    },
+    {
+      "id": "EUR_USD_2026-01-12T20:03:29Z",
+      "from_currency": "EUR",
+      "to_currency": "USD",
+      "rate": 0.8597,
+      "timestamp": "2026-01-12T20:03:29Z",
+      "source": "ExchangeRate-API"
+    },
+    {
+      "id": "EUR_USD_2026-01-12T20:03:29Z",
+      "from_currency": "EUR",
+      "to_currency": "USD",
+      "rate": 0.8597,
+      "timestamp": "2026-01-12T20:03:29Z",
+      "source": "ExchangeRate-API"
+    },
+    {
+      "id": "EUR_USD_2026-01-12T20:04:04Z",
+      "from_currency": "EUR",
+      "to_currency": "USD",
+      "rate": 0.8597,
+      "timestamp": "2026-01-12T20:04:04Z",
+      "source": "ExchangeRate-API"
+    },
+    {
+      "id": "EUR_USD_2026-01-12T20:05:36Z",
+      "from_currency": "EUR",
+      "to_currency": "USD",
+      "rate": 0.8597,
+      "timestamp": "2026-01-12T20:05:36Z",
+      "source": "ExchangeRate-API"
+    },
+    {
+      "id": "EUR_USD_2026-01-12T20:05:37Z",
+      "from_currency": "EUR",
+      "to_currency": "USD",
+      "rate": 0.8597,
+      "timestamp": "2026-01-12T20:05:37Z",
+      "source": "ExchangeRate-API"
+    },
+    {
+      "id": "EUR_USD_2026-01-12T20:05:38Z",
+      "from_currency": "EUR",
+      "to_currency": "USD",
+      "rate": 0.8597,
+      "timestamp": "2026-01-12T20:05:38Z",
+      "source": "ExchangeRate-API"
+    },
+    {
+      "id": "EUR_USD_2026-01-12T20:08:43Z",
+      "from_currency": "EUR",
+      "to_currency": "USD",
+      "rate": 0.8597,
+      "timestamp": "2026-01-12T20:08:43Z",
+      "source": "ExchangeRate-API"
+    },
+    {
+      "id": "EUR_USD_2026-01-12T20:15:06Z",
+      "from_currency": "EUR",
+      "to_currency": "USD",
+      "rate": 1.1631964638827497,
+      "timestamp": "2026-01-12T20:15:06Z",
+      "source": "ExchangeRate-API"
+    },
+    {
+      "id": "EUR_USD_2026-01-12T20:20:11Z",
+      "from_currency": "EUR",
+      "to_currency": "USD",
+      "rate": 1.1631964638827497,
+      "timestamp": "2026-01-12T20:20:11Z",
+      "source": "ExchangeRate-API"
+    },
+    {
+      "id": "EUR_USD_2026-01-12T20:21:35Z",
+      "from_currency": "EUR",
+      "to_currency": "USD",
+      "rate": 1.1631964638827497,
+      "timestamp": "2026-01-12T20:21:35Z",
       "source": "ExchangeRate-API"
     }
   ]

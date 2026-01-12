@@ -1,8 +1,131 @@
 import argparse
 import shlex
 from typing import List
+from valutatrade_hub.parser_service.api_clients import ExchangeRateApiClient
+from valutatrade_hub.parser_service.config import ParserConfig
 from valutatrade_hub.core.exceptions import CurrencyNotFoundError, CurrencyRateNotFoundError, InsufficientFundsError, UserAlreadyExistsError, UserBadPasswordError, UserBadUsernameError, UserNotFoundError, WalletNotFoundError
 from valutatrade_hub.core.usecases import PortfoliosManager, RatesManager, UsersManager
+
+def handle_show_rates(args: List[str]) -> None:
+    """
+    Обработчик команды show-rates. Показывает список актуальных курсов из локального кеша с фильтрацией.
+    :param args: Аргументы командной строки
+    """
+    parser = argparse.ArgumentParser(prog="show-rates")
+    parser.add_argument("show-rates")
+    parser.add_argument("--currency", type=str, nargs="*", required=False, help="Коды валют через пробел или несколько раз")
+    parser.add_argument("--top", type=int, required=False)
+    parser.add_argument("--base", type=str, required=False, default="USD")
+
+    try:
+        parsed = parser.parse_args(args)
+        base = parsed.base.upper() if parsed.base else "USD"
+        errors = []
+        results = []
+        updated_ats = []
+        rm = RatesManager()
+
+        # Получаем список валют для обработки
+        if parsed.currency and len(parsed.currency) > 0:
+            codes = [c.upper() for c in parsed.currency]
+        else:
+            codes = list(ParserConfig.CRYPTO_CURRENCIES.keys()) + list(ParserConfig.FIAT_CURRENCIES.keys())
+            codes = [c.upper() for c in codes if c.upper() != base]
+
+        for code in codes:
+            try:
+                value, dt = rm.get_rate(code, base)
+                results.append((f"{code}_{base}", value, dt))
+                updated_ats.append(dt)
+            except CurrencyRateNotFoundError as e:
+                errors.append(f"{code}: {str(e)}")
+            except Exception as e:
+                errors.append(f"{code}: {str(e)}")
+
+        # топ
+        if parsed.top:
+            results = sorted(results, key=lambda x: x[1], reverse=True)[:parsed.top]
+            updated_ats = [r[2] for r in results]
+
+        # Самое раннее время обновления
+        updated_at_fmt = "N/A"
+        if updated_ats:
+            min_time = min(updated_ats)
+            updated_at_fmt = min_time.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+        print(f"Rates from cache (updated at {updated_at_fmt}):")
+        for name, value, _ in results:
+            print(f"- {name}: {value:,.5f}")
+        if errors:
+            print("Ошибки:")
+            for err in errors:
+                print(f"  {err}")
+    except SystemExit:
+        print("Ошибка: требуется указать правильные аргументы. Пример: show-rates [--currency BTC] [--top 2] [--base EUR]")
+    except Exception as e:
+        print(f"Ошибка: {e}")
+
+def handle_show_rates(args: List[str]) -> None:
+    """
+    Обработчик команды show-rates. Показывает список актуальных курсов из локального кеша с фильтрацией.
+    :param args: Аргументы командной строки
+    """
+    parser = argparse.ArgumentParser(prog="show-rates")
+    parser.add_argument("show-rates")
+    parser.add_argument("--currency", type=str, nargs="*", required=False, help="Коды валют через пробел или несколько раз")
+    parser.add_argument("--top", type=int, required=False)
+    parser.add_argument("--base", type=str, required=False, default="USD")
+
+    try:
+        parsed = parser.parse_args(args)
+        base = parsed.base.upper() if parsed.base else "USD"
+        errors = []
+        results = []
+        updated_ats = []
+        rm = RatesManager()
+
+        # Получаем список валют для обработки
+        if parsed.currency and len(parsed.currency) > 0:
+            codes = [c.upper() for c in parsed.currency]
+        else:
+            codes = list(ParserConfig.CRYPTO_CURRENCIES.keys()) + list(ParserConfig.FIAT_CURRENCIES.keys())
+            codes = [c.upper() for c in codes if c.upper() != base]
+
+        for code in codes:
+            try:
+                value, dt = rm.get_rate(code, base)
+                results.append((f"{code}_{base}", value, dt))
+                updated_ats.append(dt)
+            except CurrencyRateNotFoundError as e:
+                errors.append(f"{code}: {str(e)}")
+            except Exception as e:
+                errors.append(f"{code}: {str(e)}")
+
+        # top N
+        if parsed.top:
+            if parsed.top <= 0:
+                print("Ошибка: параметр --top должен быть положительным числом.")
+                return
+            results = sorted(results, key=lambda x: x[1], reverse=True)[:parsed.top]
+            updated_ats = [r[2] for r in results]
+
+        # Самое раннее время обновления
+        updated_at_fmt = "N/A"
+        if updated_ats:
+            min_time = min(updated_ats)
+            updated_at_fmt = min_time.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+        print(f"Rates from cache (updated at {updated_at_fmt}):")
+        for name, value, _ in results:
+            print(f"- {name}: {value:,.5f}")
+        if errors:
+            print("Ошибки:")
+            for err in errors:
+                print(f"  {err}")
+    except SystemExit:
+        print("Ошибка: требуется указать правильные аргументы. Пример: show-rates [--currency BTC] [--top 2] [--base EUR]")
+    except Exception as e:
+        print(f"Ошибка: {e}")
 
 def handle_get_rate(args: List[str]) -> None:
     """
@@ -243,6 +366,9 @@ def command_router(cmd: str, args: List[str]) -> bool:
     if cmd == "register":
         handle_register([cmd] + args)
         return True
+    if cmd == "show-rates":
+        handle_show_rates([cmd] + args)
+        return True
     if cmd == "login":
         handle_login([cmd] + args)
         return True
@@ -286,6 +412,7 @@ def main() -> None:
             "\n  buy --currency <валюта> --amount <число>" \
             "\n  sell --currency <валюта> --amount <число>" \
             "\n  get-rate --from <валюта> --to <валюта>" \
+            "\n  show-rates [--currency <валюта> ...] [--top N] [--base <валюта>]" \
             "\n  update-rates [--source coingecko|exchangerate]")
             continue
         try:
