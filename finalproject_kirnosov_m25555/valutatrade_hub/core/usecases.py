@@ -1,18 +1,19 @@
-import json
 import random
 import string
 from datetime import datetime
 from typing import Optional
+from valutatrade_hub.parser_service.api_clients import CoinGeckoClient, ExchangeRateApiClient
 from valutatrade_hub.core.currencies import get_currency
 from valutatrade_hub.core.exceptions import CurrencyRateNotFoundError, UnauthorizedUserAccessError, UserAlreadyExistsError, UserBadPasswordError, UserNotFoundError
 from valutatrade_hub.core.models import User, Portfolio, Wallet
 from valutatrade_hub.decorators import log_action_simple
 from valutatrade_hub.infra.database import load_from_file, save_to_file
 from valutatrade_hub.infra.settings import SettingsLoader
+from valutatrade_hub.parser_service.config import ParserConfig
 
 class UsersManager:
     _dataPath : str = None
-    _instance : UsersManager = None
+    _instance = None
     _cache: list[User] | None = None
     _loginned_user : User = None
 
@@ -23,13 +24,13 @@ class UsersManager:
 
     def __init__(self):
         if self._dataPath is None:
-            self._dataPath = SettingsLoader().get("users_path", 'data/users.json')
+            self._dataPath = SettingsLoader().get("users_path", ParserConfig.USERS_FILE_PATH)
         if self._cache is None:
             self._cache = self._load_users()
 
     def _load_users(self) -> list[User]:
-        data = load_from_file(self._dataPath)
-        result = [self._deserialize_user(u) for u in data]
+        user_data = load_from_file(self._dataPath)
+        result = [self._deserialize_user(u) for u in user_data]
         return result
 
     @log_action_simple(hidden_params=["password"])
@@ -118,9 +119,14 @@ class UsersManager:
 
 class RatesManager:
     _dataPath : str = None
-    _instance : RatesManager = None
+    _historyPath : str = None
+    _instance = None
     _cache : dict[str, dict] = None
+    _history_cache : dict[str, dict] = None
     _ttl_seconds : int = None
+
+    _coingecko_client = CoinGeckoClient()
+    _exchange_client = ExchangeRateApiClient()
 
     def __new__(cls, *args, **kwargs):
         if cls._instance is None:
@@ -129,9 +135,13 @@ class RatesManager:
 
     def __init__(self):
         if self._dataPath is None:
-            self._dataPath = SettingsLoader().get("rates_path", 'data/rates.json')
+            self._dataPath = SettingsLoader().get("rates_path", ParserConfig.RATES_FILE_PATH)
+        if self._historyPath is None:
+            self._historyPath = SettingsLoader().get("exchange_rates_path", ParserConfig.HISTORY_FILE_PATH)
         if self._cache is None:
             self._cache = self._load_rates()
+        if self._history_cache is None:
+            self._history_cache = self._load_rates_history()
         if self._ttl_seconds is None:
             self._ttl_seconds = SettingsLoader().get("rates_ttl_seconds", 300)
 
@@ -139,33 +149,39 @@ class RatesManager:
         data = load_from_file(self._dataPath)
         return data
     
-    def get_exchange_rates_full(self) -> dict:
+    def _load_rates_history(self) -> dict[str, dict]:
+        data = load_from_file(self._historyPath)
+        return data
 
+    def get_exchange_rates_full(self) -> dict:
         now = datetime.now()
-        for code, val in list(self._cache.items()):
-            if isinstance(val, dict) and "date" in val:
-                try:
-                    dt = datetime.fromisoformat(val["date"])
-                    if (now - dt).total_seconds() > self._ttl_seconds:
-                        self._cache[code] = self._update_currency_rate(code)
-                        save_to_file(self._dataPath, self._cache)
-                except Exception:
-                    self._cache[code] = self._update_currency_rate(code)
-                    save_to_file(self._dataPath, self._cache)
-            else:
-                self._cache[code] = self._update_currency_rate(code)
-                save_to_file(self._dataPath, self._cache)
-        return self._cache
+        if not self._cache or "last_refresh" not in self._cache or "pairs" not in self._cache:
+            self._update_currency_rate()
+        else:
+            last_refresh_str = self._cache["last_refresh"]
+            last_refresh_dt = datetime.fromisoformat(last_refresh_str)
+            if (now - last_refresh_dt).total_seconds() > self._ttl_seconds:
+                self._update_currency_rate()
+        return self._transform_format(self._cache)
     
-    def _update_currency_rate(self, code: str) -> dict[str, str | float]:
-        """
-        Заглушка: возвращает курс 0 и текущую дату для указанной валюты.
-        :param code: Код валюты (например, 'USD')
-        :return: (курс, дата)
-        """
-        code = code.upper().strip()
-        rate = self._cache[code]["rate"]
-        return {"rate": rate , "date": datetime.now().isoformat(sep=" ", timespec="seconds")}
+    def update_pairs(self, update_gecko = True, update_exchange = True) -> None:
+        self._update_currency_rate(update_gecko, update_exchange)
+
+    def _transform_format(self, new_format):
+        return new_format["pairs"]
+
+    def _update_currency_rate(self, update_gecko = True, update_exchange = True) -> dict[str, str | float]:
+        if "pairs" not in self._cache:
+            self._cache["pairs"] = {}
+        if update_gecko:
+            gecko = self._coingecko_client.fetch_rates()
+            for cur, info in gecko.items():
+                self._cache["pairs"][cur] = info
+        if update_exchange:
+            exchange = self._exchange_client.fetch_rates()
+            for cur, info in exchange.items():
+                self._cache["pairs"][cur] = info
+        save_to_file(self._dataPath, self._cache)
 
     def get_rate(self, from_code: str, to_code: str) -> tuple[float, datetime]:
         from_data = get_currency(from_code)
@@ -185,7 +201,7 @@ class RatesManager:
 
 class PortfoliosManager:
     _dataPath : str = None
-    _instance : PortfoliosManager = None
+    _instance = None
     _cache : list[Portfolio] = None
 
     def __new__(cls, *args, **kwargs):
@@ -195,7 +211,7 @@ class PortfoliosManager:
 
     def __init__(self):
         if self._dataPath is None:
-            self._dataPath = SettingsLoader().get("portfolios_path", 'data/portfolios.json')
+            self._dataPath = SettingsLoader().get("portfolios_path", ParserConfig.PORTFOLIOS_FILE_PATH)
         if self._cache is None:
             self._cache = self._load_portfolio()
     

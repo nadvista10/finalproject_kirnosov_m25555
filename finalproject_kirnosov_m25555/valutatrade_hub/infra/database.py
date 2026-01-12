@@ -3,7 +3,7 @@ import os
 from typing import Any
 
 class DatabaseManager:
-    _instance : DatabaseManager = None
+    _instance = None
 
     def __new__(cls, *args, **kwargs):
         if cls._instance is None:
@@ -33,7 +33,7 @@ class DatabaseManager:
             json.dump(data, f, ensure_ascii=False, indent=2)
 
 def load_from_file(path: str) -> Any:
-    DatabaseManager().load_from_file(path)
+    return DatabaseManager().load_from_file(path)
 
 def save_to_file(path: str, data: Any) -> None:
-    DatabaseManager().save_to_file(path, data)
+    return DatabaseManager().save_to_file(path, data)

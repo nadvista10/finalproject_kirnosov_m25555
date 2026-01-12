@@ -1,5 +1,6 @@
 from abc import ABC, abstractmethod
 from valutatrade_hub.core.exceptions import CurrencyNotFoundError
+from valutatrade_hub.parser_service.config import ParserConfig
 
 class Currency(ABC):
     """
@@ -63,12 +64,11 @@ class CryptoCurrency(Currency):
     def get_display_info(self) -> str:
         return f"[CRYPTO] {self.code} — {self.name} (Algo: {self.algorithm}, MCAP: {self.market_cap:.2e})"
 
-_currencies_db = {
-    "USD": FiatCurrency("USD", "United States Dollar", "United States"),
-    "EUR": FiatCurrency("EUR", "Euro", "European Union"),
-    "BTC": CryptoCurrency("BTC", "Bitcoin", "SHA-256", 8.5e11),
-    "ETH": CryptoCurrency("ETH", "Ethereum", "Ethash", 4.0e11),
-}
+_currencies_db = {}
+for code, params in ParserConfig.FIAT_CURRENCIES.items():
+    _currencies_db[code] = FiatCurrency(*params)
+for code, params in ParserConfig.CRYPTO_CURRENCIES.items():
+    _currencies_db[code] = CryptoCurrency(*params)
 
 def get_currency(code: str):
     code = code.upper().strip()

@@ -2,6 +2,7 @@ import argparse
 from datetime import datetime
 import shlex
 from typing import List
+from valutatrade_hub.parser_service.api_clients import CoinGeckoClient, ExchangeRateApiClient
 from valutatrade_hub.core.exceptions import CurrencyNotFoundError, CurrencyRateNotFoundError, InsufficientFundsError, UserAlreadyExistsError, UserBadPasswordError, UserBadUsernameError, UserNotFoundError, WalletNotFoundError
 from valutatrade_hub.core.usecases import PortfoliosManager, RatesManager, UsersManager
 
