@@ -177,11 +177,30 @@ class RatesManager:
             gecko = self._coingecko_client.fetch_rates()
             for cur, info in gecko.items():
                 self._cache["pairs"][cur] = info
+                self._update_history(cur, info)
+
         if update_exchange:
             exchange = self._exchange_client.fetch_rates()
             for cur, info in exchange.items():
                 self._cache["pairs"][cur] = info
+                self._update_history(cur, info)
         save_to_file(self._dataPath, self._cache)
+
+    def _update_history(self, currency, data) -> None:
+        if currency not in self._history_cache:
+            self._history_cache[currency] = []
+        old_date = data['updated_at']
+        dt = datetime.strptime(old_date, "%Y-%m-%d %H:%M:%S")
+        new_date = dt.strftime("%Y-%m-%dT%H:%M:%SZ")
+        self._history_cache[currency].append({
+            "id": f"{currency}_USD_{new_date}",
+            "from_currency": currency,
+            "to_currency": "USD",
+            "rate": data["rate"],
+            "timestamp": new_date,
+            "source": data["source"]
+        })
+        save_to_file(self._historyPath, self._history_cache)
 
     def get_rate(self, from_code: str, to_code: str) -> tuple[float, datetime]:
         from_data = get_currency(from_code)

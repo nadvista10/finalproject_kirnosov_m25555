@@ -1,23 +1,23 @@
 {
   "pairs": {
     "BTC": {
-      "rate": 91694,
-      "updated_at": "2026-01-12 19:19:24",
+      "rate": 92022,
+      "updated_at": "2026-01-12 19:36:29",
       "source": "CoinGecko"
     },
     "ETH": {
-      "rate": 3129.91,
-      "updated_at": "2026-01-12 19:19:24",
+      "rate": 3131.49,
+      "updated_at": "2026-01-12 19:36:29",
       "source": "CoinGecko"
     },
     "USD": {
       "rate": 1,
-      "updated_at": "2026-01-12 19:19:25",
+      "updated_at": "2026-01-12 19:36:29",
       "source": "ExchangeRate-API"
     },
     "EUR": {
       "rate": 0.8597,
-      "updated_at": "2026-01-12 19:19:25",
+      "updated_at": "2026-01-12 19:36:29",
       "source": "ExchangeRate-API"
     }
   }
